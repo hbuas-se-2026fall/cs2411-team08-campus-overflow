@@ -6,11 +6,14 @@ import com.campusoverflow.discovery.domain.notification.NotificationRepository;
 import com.campusoverflow.discovery.domain.notification.NotificationType;
 import com.campusoverflow.identity.api.IdentityApi;
 import com.campusoverflow.identity.api.UserSummary;
+import com.campusoverflow.identity.api.event.MemberRemovedEvent;
 import com.campusoverflow.qa.api.QaQueryApi;
 import com.campusoverflow.qa.api.QuestionRef;
 import com.campusoverflow.qa.api.event.AnswerAcceptedEvent;
 import com.campusoverflow.qa.api.event.AnswerEndorsedEvent;
+import com.campusoverflow.qa.api.event.AnswerEndorsementRevokedEvent;
 import com.campusoverflow.qa.api.event.AnswerSubmittedEvent;
+import com.campusoverflow.qa.api.event.AnswerUnacceptedEvent;
 import com.campusoverflow.qa.api.event.CommentPostedEvent;
 import com.campusoverflow.reputation.api.event.BadgeAwardedEvent;
 import com.campusoverflow.reputation.api.event.BountyAwardedEvent;
@@ -52,6 +55,30 @@ public class NotificationProjector {
     public void on(AnswerEndorsedEvent e) {
         notify(e.answerAuthorId(), NotificationType.ANSWER_ENDORSED, "你的回答获得教师认证",
                 "/questions/" + e.questionId(), e.eventId(), e.occurredAt());
+    }
+
+    /** 采纳撤销通知（B07 补全）。 */
+    @EventListener
+    @Transactional
+    public void on(AnswerUnacceptedEvent e) {
+        notify(e.answerAuthorId(), NotificationType.ANSWER_UNACCEPTED, "你的回答被撤销采纳",
+                "/questions/" + e.questionId(), e.eventId(), e.occurredAt());
+    }
+
+    /** 教师认证撤销通知（B07 补全）。 */
+    @EventListener
+    @Transactional
+    public void on(AnswerEndorsementRevokedEvent e) {
+        notify(e.answerAuthorId(), NotificationType.ENDORSEMENT_REVOKED, "你的回答的教师认证被撤销",
+                "/questions/" + e.questionId(), e.eventId(), e.occurredAt());
+    }
+
+    /** 成员被移出课程通知（B07 补全，D2）。 */
+    @EventListener
+    @Transactional
+    public void on(MemberRemovedEvent e) {
+        notify(e.userId(), NotificationType.MEMBER_REMOVED, "你已被移出课程 " + e.courseName(),
+                "/courses/" + e.courseId(), e.eventId(), e.occurredAt());
     }
 
     @EventListener

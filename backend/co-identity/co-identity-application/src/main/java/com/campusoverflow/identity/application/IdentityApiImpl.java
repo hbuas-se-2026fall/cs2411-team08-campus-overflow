@@ -3,11 +3,13 @@ package com.campusoverflow.identity.application;
 import com.campusoverflow.identity.api.CourseSummary;
 import com.campusoverflow.identity.api.IdentityApi;
 import com.campusoverflow.identity.api.UserSummary;
+import com.campusoverflow.identity.domain.CourseMember;
 import com.campusoverflow.identity.domain.CourseRepository;
 import com.campusoverflow.identity.domain.User;
 import com.campusoverflow.identity.domain.UserRepository;
 import com.campusoverflow.shared.security.Role;
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
@@ -58,6 +60,11 @@ public class IdentityApiImpl implements IdentityApi {
     public boolean isCourseMember(long userId, long courseId) {
         // findMember 仅返回 ACTIVE 成员，已移除成员自动失去资格
         return courses.findMember(courseId, userId).isPresent();
+    }
+
+    @Override
+    public List<Long> joinedCourseIds(long userId) {
+        return courses.findMembershipsOfUser(userId).stream().map(CourseMember::courseId).distinct().toList();
     }
 
     @Override

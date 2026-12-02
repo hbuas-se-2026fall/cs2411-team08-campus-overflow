@@ -73,6 +73,8 @@ public class SecurityConfig {
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login").permitAll()
+                        // 推荐点击上报允许匿名（匿名点击 actor_id 落 NULL，B07）
+                        .requestMatchers(HttpMethod.POST, "/api/v1/questions/*/related/track").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/auth/csrf").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/questions/**", "/api/v1/tags/**",
                                 "/api/v1/search/**", "/api/v1/leaderboard", "/api/v1/users/*/reputation",

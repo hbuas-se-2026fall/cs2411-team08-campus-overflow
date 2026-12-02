@@ -199,6 +199,12 @@ public final class ReputationFixtures {
                     .forEach(e -> result.merge(e.userId(), (long) e.delta(), Long::sum));
             return result;
         }
+
+        @Override
+        public List<LedgerEntry> findReputationEntries() {
+            return entries.stream().filter(e -> !e.reason().isPoints())
+                    .sorted(java.util.Comparator.comparing(LedgerEntry::createdAt)).toList();
+        }
     }
 
     public static class InMemoryBounties implements BountyRepository {
@@ -311,6 +317,7 @@ public final class ReputationFixtures {
     public static class StubIdentity implements IdentityApi {
         private final Map<Long, UserSummary> users = new HashMap<>();
         private final Map<Long, Boolean> managers = new HashMap<>();
+        private final Set<Long> nonMembers = new HashSet<>();
 
         public StubIdentity user(long id, String name, Role role) {
             users.put(id, new UserSummary(id, name, role, true, "计算机工程学院"));
@@ -319,6 +326,12 @@ public final class ReputationFixtures {
 
         public StubIdentity manager(long userId) {
             managers.put(userId, true);
+            return this;
+        }
+
+        /** B07：把用户标记为非课程成员（默认全员为成员）。 */
+        public StubIdentity nonMember(long userId) {
+            nonMembers.add(userId);
             return this;
         }
 
@@ -351,7 +364,12 @@ public final class ReputationFixtures {
 
         @Override
         public boolean isCourseMember(long userId, long courseId) {
-            return true;
+            return !nonMembers.contains(userId);
+        }
+
+        @Override
+        public List<Long> joinedCourseIds(long userId) {
+            return List.of();
         }
     }
 
@@ -380,6 +398,7 @@ public final class ReputationFixtures {
 
     public static class InMemoryLeaderboard implements LeaderboardStore {
         public final List<String> increments = new ArrayList<>();
+        public final Map<String, Map<Long, Long>> replaced = new LinkedHashMap<>();
 
         @Override
         public void increment(long userId, int delta, Instant at) {
@@ -390,6 +409,11 @@ public final class ReputationFixtures {
         public List<Entry> top(LeaderboardPeriod period, Instant at, int limit) {
             return List.of(new Entry(1L, 42));
         }
+
+        @Override
+        public void replace(LeaderboardPeriod period, String keySuffix, Map<Long, Long> scores) {
+            replaced.put(period.name().toLowerCase() + ":" + keySuffix, new LinkedHashMap<>(scores));
+        }
     }
 
     public static class InMemoryProcessed implements ProcessedEventStore {
@@ -398,6 +422,30 @@ public final class ReputationFixtures {
         @Override
         public boolean markProcessed(String eventId, String consumer) {
             return keys.add(consumer + ":" + eventId);
+        }
+    }
+
+    /** 内存版课程贡献流水仓储（B07）。 */
+    public static class InMemoryContributions implements com.campusoverflow.reputation.domain.CourseContributionRepository {
+        public final List<com.campusoverflow.reputation.domain.CourseContribution> items = new ArrayList<>();
+
+        @Override
+        public void append(com.campusoverflow.reputation.domain.CourseContribution contribution) {
+            items.add(contribution);
+        }
+
+        @Override
+        public List<CourseRank> topByCourse(long courseId, Instant from, Instant to, int limit) {
+            Map<Long, Long> sums = new LinkedHashMap<>();
+            items.stream()
+                    .filter(c -> c.courseId() == courseId && (from == null || !c.createdAt().isBefore(from))
+                            && (to == null || c.createdAt().isBefore(to)))
+                    .forEach(c -> sums.merge(c.userId(), (long) c.delta(), Long::sum));
+            return sums.entrySet().stream()
+                    .sorted(Map.Entry.<Long, Long>comparingByValue().reversed())
+                    .limit(limit)
+                    .map(e -> new CourseRank(e.getKey(), e.getValue()))
+                    .toList();
         }
     }
 

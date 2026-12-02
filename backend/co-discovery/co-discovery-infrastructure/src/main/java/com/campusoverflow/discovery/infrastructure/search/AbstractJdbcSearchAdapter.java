@@ -3,6 +3,7 @@ package com.campusoverflow.discovery.infrastructure.search;
 import com.campusoverflow.discovery.domain.search.SearchHit;
 import com.campusoverflow.discovery.domain.search.SearchPort;
 import com.campusoverflow.discovery.domain.search.SearchQuery;
+import com.campusoverflow.discovery.domain.search.SearchVisibility;
 import com.campusoverflow.shared.page.PageResult;
 import com.campusoverflow.shared.util.UtcTime;
 import java.time.LocalDateTime;
@@ -13,7 +14,7 @@ import java.util.Map;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 
-/** 搜索适配器模板：过滤、排序、分页、标签回填是公共的；关键词匹配方式由子类决定。 */
+/** 搜索适配器模板：可见范围、过滤、排序、分页、标签回填是公共的；关键词匹配方式由子类决定。 */
 abstract class AbstractJdbcSearchAdapter implements SearchPort {
 
     protected final NamedParameterJdbcTemplate jdbc;
@@ -30,8 +31,23 @@ abstract class AbstractJdbcSearchAdapter implements SearchPort {
 
     @Override
     public PageResult<SearchHit> search(SearchQuery q) {
+        return search(q, SearchVisibility.publicOnly());
+    }
+
+    @Override
+    public PageResult<SearchHit> search(SearchQuery q, SearchVisibility visibility) {
         StringBuilder where = new StringBuilder(" WHERE d.deleted = FALSE");
         MapSqlParameterSource p = new MapSqlParameterSource();
+        // B07 可见性：匿名只看无课程归属内容；登录用户看公开 + 自己加入的课程；管理员不受限。
+        // 条件放最前（分页前过滤），count 与取数共用同一 WHERE，保证 total 不泄露不可见行。
+        if (visibility.unrestricted()) {
+            // 无课程范围限制
+        } else if (visibility.visibleCourseIds().isEmpty()) {
+            where.append(" AND d.course_id IS NULL");
+        } else {
+            where.append(" AND (d.course_id IS NULL OR d.course_id IN (:visibleCourses))");
+            p.addValue("visibleCourses", visibility.visibleCourseIds());
+        }
         if (q.keyword() != null) {
             appendKeywordClause(q, where, p);
         }
