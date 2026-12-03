@@ -24,6 +24,7 @@
         <module>co-qa</module>
         <module>co-reputation</module>
         <module>co-discovery</module>
+        <module>co-ai</module>
         <module>co-bootstrap</module>
     </modules>
 
@@ -139,6 +140,31 @@
             <dependency>
                 <groupId>com.campusoverflow</groupId>
                 <artifactId>co-discovery-interfaces</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.campusoverflow</groupId>
+                <artifactId>co-ai-api</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.campusoverflow</groupId>
+                <artifactId>co-ai-domain</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.campusoverflow</groupId>
+                <artifactId>co-ai-application</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.campusoverflow</groupId>
+                <artifactId>co-ai-infrastructure</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.campusoverflow</groupId>
+                <artifactId>co-ai-interfaces</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>

@@ -1,0 +1,71 @@
+package com.campusoverflow.ai.interfaces;
+
+import com.campusoverflow.ai.application.MaterialService;
+import com.campusoverflow.ai.application.MaterialView;
+import com.campusoverflow.shared.page.PageRequest;
+import com.campusoverflow.shared.page.PageResult;
+import com.campusoverflow.shared.security.Actor;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.constraints.NotBlank;
+import java.util.Map;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+/** 课程资料 REST 端点（默认 authenticated；细粒度授权在应用层做）。 */
+@Tag(name = "课程资料 Course Materials")
+@RestController
+public class MaterialController {
+
+    private final MaterialService materials;
+
+    public MaterialController(MaterialService materials) {
+        this.materials = materials;
+    }
+
+    @Operation(summary = "注册资料版本（元数据；二进制另行走受控存储）")
+    @PostMapping("/api/v1/courses/{courseId}/materials")
+    public ResponseEntity<Map<String, Long>> upload(@Parameter(hidden = true) Actor actor,
+                                                     @PathVariable long courseId,
+                                                     @RequestBody UploadRequest req) {
+        MaterialView view = materials.upload(actor, courseId, req.title(), req.contentType(), req.storagePath());
+        return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("id", view.id()));
+    }
+
+    @Operation(summary = "课程资料列表")
+    @GetMapping("/api/v1/courses/{courseId}/materials")
+    public PageResult<MaterialView> list(@Parameter(hidden = true) Actor actor,
+                                         @PathVariable long courseId,
+                                         @RequestParam(defaultValue = "1") int page,
+                                         @RequestParam(defaultValue = "20") int size) {
+        return materials.list(actor, courseId, new PageRequest(page, size));
+    }
+
+    @Operation(summary = "资料详情")
+    @GetMapping("/api/v1/materials/{id}")
+    public MaterialView get(@Parameter(hidden = true) Actor actor, @PathVariable long id) {
+        return materials.get(actor, id);
+    }
+
+    @Operation(summary = "发布资料（教师/管理员）")
+    @PostMapping("/api/v1/materials/{id}/publish")
+    public void publish(@Parameter(hidden = true) Actor actor, @PathVariable long id) {
+        materials.publish(actor, id);
+    }
+
+    @Operation(summary = "停用资料（教师/管理员）")
+    @PostMapping("/api/v1/materials/{id}/disable")
+    public void disable(@Parameter(hidden = true) Actor actor, @PathVariable long id) {
+        materials.disable(actor, id);
+    }
+
+    public record UploadRequest(@NotBlank String title, @NotBlank String contentType, @NotBlank String storagePath) {
+    }
+}

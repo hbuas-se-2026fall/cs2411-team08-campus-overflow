@@ -49,6 +49,7 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:-campus_dev_pwd}
       REDIS_HOST: redis
       CO_FIELD_KEY: ${CO_FIELD_KEY:-GB7LwwDgcWpslCMsYtIkTbDrzER+IbjJwhtSu7LPz1I=}
+      CO_INTERNAL_TOKEN: ${CO_INTERNAL_TOKEN:-dev-internal-token}   # 与 ai-service/.env 同源
       COOKIE_SECURE: "false"                                   # 通过 HTTPS 发布时改为 true
       TZ: UTC
     depends_on:
@@ -60,6 +61,31 @@ services:
       interval: 10s
       timeout: 5s
       retries: 30
+
+  qdrant:
+    image: qdrant/qdrant:v1.12.6
+    container_name: co-qdrant
+    volumes: ["qdrant-data:/qdrant/storage"]
+    ports: ["6333:6333"]
+
+  ai-service:
+    build:
+      context: ..
+      dockerfile: deploy/ai.Dockerfile
+    container_name: co-ai-service
+    # 单一真相源：所有 key/路径/URL 从 backend/ai-service/.env 注入（该文件已在 .gitignore 排除）
+    env_file:
+      - ../backend/ai-service/.env
+    environment:
+      TZ: UTC
+    depends_on:
+      qdrant: { condition: service_started }
+      backend: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
 
   web:
     build:
@@ -91,3 +117,4 @@ volumes:
   mysql-data:
   redis-data:
   grafana-data:
+  qdrant-data:
