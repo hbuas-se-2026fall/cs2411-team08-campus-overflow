@@ -24,8 +24,9 @@
 | [B05-2-撤销冲正与积分分账.md](B05-2-撤销冲正与积分分账.md) | B05-2 | 2026-11-25 | 撤销冲正闭环、`reverses_event_id`、声誉/积分分账、`/users/me/points` 双端点、展示下限 0 | `69643a8` |
 | [B06-悬赏与课程预算.md](B06-悬赏与课程预算.md) | B06 | 2026-11-25 | 悬赏资金来源分账、幂等与并发终态、课程预算双端点、问题删除退款、待追回复核 | `36354cf` |
 | [B07-搜索通知排行榜.md](B07-搜索通知排行榜.md) | B07 | 2026-12-02 | 搜索课程可见性过滤、推荐曝光/点击明细、通知补订阅（撤销/成员移除）与 accessible 标记、课程贡献流水与课程/角色排行榜、榜单重建 | 待提交 |
+| [B08-Python骨架与RAG知识库.md](B08-Python骨架与RAG知识库.md) | B08 | 2026-12-02 | Python ai-service 骨架 + co-ai 六模块、资料入库（MarkItDown 分块/阿里 embedding/Qdrant）、Spring AI MCP 版本定案、分层反转架构 | 待提交 |
 
-> B01–B03 三批合并在同一个提交 `fa278b5`（分支 `feature/user-login`）中；B04-1 单独提交于 `feat/backend-b04-qa-core`（`c79fbc1`）；B04-2 同分支后续提交 `4012abe`。B05-1 提交于 `f7e8c48`、B05-2 提交于 `69643a8`（均在分支 `feat/backend-b05-reputation-ledger`）；B06 提交于 `36354cf`（分支 `feat/backend-b06-bounty-budget`）；B07 完成时仍在工作区、尚未提交。
+> B01–B03 三批合并在同一个提交 `fa278b5`（分支 `feature/user-login`）中；B04-1 单独提交于 `feat/backend-b04-qa-core`（`c79fbc1`）；B04-2 同分支后续提交 `4012abe`。B05-1 提交于 `f7e8c48`、B05-2 提交于 `69643a8`（均在分支 `feat/backend-b05-reputation-ledger`）；B06 提交于 `36354cf`（分支 `feat/backend-b06-bounty-budget`）；B07、B08 完成时仍在工作区、尚未提交。
 
 ## 全局约束（所有批次共同遵守）
 
@@ -37,14 +38,15 @@
 
 ## 当前进度
 
-- 已完成：B01–B03（P0 身份/课程平台能力）、B04-1（co-qa 的 S2 全部 30 处 TODO）、B04-2（问答治理增强）、B05-1（S3 全部 71 处 TODO 清零）、B05-2（撤销冲正与积分分账，**B05 整批收口**）、B06（悬赏与课程预算）、**B07（搜索可见性/推荐反馈/通知补全/课程排行榜）**。
-- 基线状态：`TODO(S2)` / `TODO(S3)` 在 `backend/` 内已全部清零，`mvn -B test` 全 27 模块 SUCCESS。
+- 已完成：B01–B03（P0 身份/课程平台能力）、B04-1（co-qa 的 S2 全部 30 处 TODO）、B04-2（问答治理增强）、B05-1（S3 全部 71 处 TODO 清零）、B05-2（撤销冲正与积分分账，**B05 整批收口**）、B06（悬赏与课程预算）、B07（搜索可见性/推荐反馈/通知补全/课程排行榜）、**B08（Python ai-service 骨架 + co-ai + 资料入库；P0 骨架 + P1 入库，P2 召回生成留 B09）**。
+- 基线状态：`TODO(S2)` / `TODO(S3)` 在 `backend/` 内已全部清零，`mvn -B test` 全 **32 模块** SUCCESS（含 co-ai 六模块）；`pytest` 10 例全绿。
 - 覆盖率门禁：`co-identity-domain` / `co-qa-domain` / `co-reputation-domain` / **`co-discovery-domain`（B07 起设 0.70，首次判定即通过）** 均 `domain.coverage.minimum=0.70`；`co-reputation-domain` 实测 92.54%。
 - 账本形态：`rep_ledger` 单表只追加，用 `ReputationReason.Currency` 区分声誉/积分；`reverses_event_id` 记录冲正关联；FF-8 对账只统计 REPUTATION 币种。课程预算走 `rep_course_budget` + `rep_budget_adjustment`；待追回走 `rep_points_recovery`；**课程贡献走 `rep_course_contribution`（B07），课程榜由该表时间窗 SUM 得出，不由全局分反推**。
 - 悬赏：`rep_bounty` 带 `source_type/source_id/command_key/disputed/open_slot`，`uk_bounty_open_question` + `uk_bounty_command` + `tryAward/tryExpire` 条件更新共同保证幂等与并发终态；`BOUNTY_AWARDED` 维持 REPUTATION 币种不变。
 - 搜索可见性（B07）：`dis_search_doc.course_id` 非空 = 仅课程成员可见；`SearchVisibility` 由应用层按 Actor 解析（匿名/登录/管理员）后传入 SearchPort，SQL 分页前过滤。
 - 通知（B07）：订阅扩至 9 个事件（新增采纳撤销/认证撤销/成员移除）；列表带 `accessible` 标记（目标删除/无权限 → false，不泄露摘要）；`MemberRemovedEvent` 由 co-identity 经 outbox 发布。
 - 排行榜（B07）：`GET /leaderboard` 支持 `courseId`（课程贡献榜）与 `role` 过滤；`POST /admin/leaderboard/rebuild` 由账本流水重放周/月/学期 Redis 榜（幂等）。
+- **AI 上下文（B08）**：新增 `co-ai` 六模块 + `backend/ai-service/`（Python FastAPI/langgraph）。**分层反转**：Java 业务主脑（资料/AI 任务状态机、权限、事务、终审），Python 推理子脑（RAG 推理循环）。资料入库 `ai_material`/`ai_chunk` + Qdrant `ai_chunks`（course_id 隔离）；embedding 用阿里 DashScope（fallback TF-IDF）。Spring AI MCP **1.0.0 + SSE**（Boot 3.4.5 唯一兼容组合，不动 Boot 版本）。配置统一 `.env`（已 gitignore），B09 将接 MCP Server + langgraph agent 做召回生成。
 - CI 现状：`SPRINT_MODULES` 仍停在 S2（co-shared-kernel + co-identity + co-qa 各子模块）。S3 已可纳入，但 `.github/workflows/ci.yml` 不在 `backend/` 内，需走 PR 由质量负责人推进。
 - **既有 IT 缺陷（2026-11-25 诊断，2026-12-02 B07 verify 复现一致，未修）**：`co-qa` 的 `QuestionJpaEntity.updatedAt` 为 null 撞上 `qa_question.updated_at NOT NULL`（FlowIT 两用例 409）、`co-bootstrap` 的 `PlatformFoundationsIT` 两用例未开事务调 `MANDATORY` 方法——需另开批次修复。
-- 后续：B09（AI 回答不发奖励）、B10（教师审核队列，含悬赏 `disputed` 正式复核与审核结果通知）、修复上述 IT 缺陷、T4/T5 新需求。
+- 后续：B09（RAG 召回生成：Spring AI MCP Server + langgraph agent + 证据充分性判断 + 引用校验；**AI 回答不发奖励**）、B10（教师审核队列，含悬赏 `disputed` 正式复核与审核结果通知）、修复上述 IT 缺陷、T4/T5 新需求。

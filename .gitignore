@@ -7,5 +7,10 @@ dist/
 *.iml
 .DS_Store
 .env
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
 .workbuddy/
 .slidep/
