@@ -1,11 +1,11 @@
 # CampusOverflow 持续集成流水线（对应 arc42 第 10 章适应度函数与第 7 章部署视图）
 #
-# 渐进式质量门禁：决策与理由见 docs/adr/009-渐进式质量门禁.md
+# 质量门禁：S0–S3 渐进收紧的历史与决策见 docs/adr/009-渐进式质量门禁.md；
+# S3（收口）起恢复全量门禁——本文件不再有 Sprint 范围变量，所有阶段必须绿。
 # 用量优化：见《实验指导书》8.5 节
 #
-# 红线（指导书 8.2 注意栏）：渐进门禁只允许“缩小运行范围”，不得使用
-# -Dmaven.test.failure.ignore=true、@Disabled、删除测试或修改断言来“变绿”；
-# 本文件的每次修改都必须经 PR 评审，教师会检查 ci.yml 的提交历史。
+# 红线（指导书 8.2 注意栏）：不得使用 -Dmaven.test.failure.ignore=true、@Disabled、
+# 删除测试或修改断言来“变绿”；本文件的每次修改都必须经 PR 评审，教师会检查 ci.yml 的提交历史。
 name: CI
 
 on:
@@ -19,6 +19,8 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+<<<<<<< HEAD
+=======
 env:
   # 渐进式门禁范围：只包含“本 Sprint 计划必须为绿”的模块，逗号分隔。
   # 由质量负责人在每个 Sprint 计划会后更新，随 PR 评审合入。
@@ -34,6 +36,7 @@ env:
   #         全部上下文一起拉进反应堆；B01 的平台基础单测在“架构约束与平台基础单测”步骤中运行。
   SPRINT_MODULES: "co-shared-kernel,co-identity/co-identity-domain,co-identity/co-identity-application,co-identity/co-identity-infrastructure,co-identity/co-identity-interfaces,co-qa/co-qa-domain,co-qa/co-qa-application,co-reputation/co-reputation-domain,co-reputation/co-reputation-application,co-discovery/co-discovery-domain,co-discovery/co-discovery-application"
 
+>>>>>>> bd01a2fdea90a960cc35a97b0f78d4c6493b7a03
 jobs:
   backend:
     name: 后端构建与验证
@@ -53,23 +56,17 @@ jobs:
       - name: 编译
         run: mvn -B -f backend/pom.xml clean compile
 
-      # 阶段 2：单元测试（仅 Sprint 范围：领域层 + 应用层，毫秒级，无外部依赖）
-      # S1 起 Q&A 的既有用例（QuestionTest / AnswerTest / VoteAndCommentTest /
-      # AnswerAndVoteServiceTest）也在这条命令里：B04-1 做完，这里转绿即为“验收单全部兑现”。
-      - name: 单元测试（Sprint 范围）
-        run: mvn -B -f backend/pom.xml test -pl "$SPRINT_MODULES" -am
+      # 阶段 2：单元测试（全量 27 个模块）。S3 收口起不再有 Sprint 范围裁剪，
+      # co-bootstrap 的 ArchUnit（FF-1~FF-6）与 B01 平台基础单测也包含在内，
+      # 不再单独设步骤（S0–S2 期间为省构建时间曾与之合并运行）。
+      - name: 单元测试（全量）
+        run: mvn -B -f backend/pom.xml test
 
-      # 阶段 3：架构适应度函数（ArchUnit：FF-1~FF-6）+ B01 平台基础单测
-      # 合并为一步是为了复用同一次“全模块编译”，避免重复构建 27 个模块（省分钟数）。
-      # -am 会让上游模块也执行 surefire，需用 failIfNoSpecifiedTests=false 容忍“本模块无匹配测试”。
-      - name: 架构约束与平台基础单测
-        run: mvn -B -f backend/pom.xml test -pl co-bootstrap -am -Dtest='ArchitectureTest,RequestIdFilterTest,InternalAuthFilterTest' -Dsurefire.failIfNoSpecifiedTests=false
-
-      # 阶段 4：领域层覆盖率门禁（仅 Sprint 范围）。阈值由各领域模块的 domain.coverage.minimum 决定：
-      # co-identity-domain 已设 0.70（实测 86%）；S1 起 co-qa-domain 也设 0.70（指导书 8.3）。
-      # 注意：B04-1 实现完成前该步骤会红，属预期——阈值随 B04-1 一起提交，不靠事后追认。
-      - name: 覆盖率门禁（Sprint 范围）
-        run: mvn -B -f backend/pom.xml verify -DskipITs -Djacoco.skip=false -pl "$SPRINT_MODULES" -am
+      # 阶段 3：领域层覆盖率门禁（全量）。阈值来自根 POM 的 domain.coverage.minimum=0.70，
+      # 适用于全部 4 个领域模块（identity / qa / reputation / discovery）；
+      # 各模块 pom 中的同名属性为历史显式覆盖，语义一致。
+      - name: 覆盖率门禁（全量）
+        run: mvn -B -f backend/pom.xml verify -DskipITs -Djacoco.skip=false
 
       # 把各模块行覆盖率写进运行摘要，PR 的“测试证据”可直接引用，不必翻 artifact
       # 摘要失败不影响门禁结论，故 continue-on-error（真正的判定在上一阶段的 jacoco check）
@@ -89,7 +86,7 @@ jobs:
                   parts = f.parts
                   module = "/".join(parts[1:parts.index("target")])
                   rows.append((module, covered, covered + missed))
-          print("### 领域层行覆盖率（Sprint 范围）\n")
+          print("### 领域层行覆盖率（全量）\n")
           if rows:
               print("| 模块 | 行覆盖 |")
               print("| --- | --- |")
@@ -100,21 +97,13 @@ jobs:
               print("无覆盖率数据：编译或测试阶段可能已失败。")
           PY
 
-      # 阶段 5：集成测试（Testcontainers 拉起真实 MySQL + Redis）
-      # 【省用量 2】耗时阶段只在 push 时运行，PR 上只做编译/单测/ArchUnit/覆盖率
-      # 【渐进门禁】S0–S2 允许失败（continue-on-error），S3 移除此行使其成为硬门禁
-      # 注意：B04-2 新增 status 列与认证历史表，迁移写错不会在这里拦住合并（本步骤允许失败），
-      #       B04-2 合并前必须在本地跑一次 docker compose + CampusOverflowFlowIT。
-      - name: 集成测试（暂允许失败）
-        id: it
-        if: github.event_name == 'push'
-        continue-on-error: true
+      # 阶段 4：集成测试（硬门禁）。Testcontainers 拉起真实 MySQL 8 + Redis 7，
+      # PR 与 push 均运行——S3 收口起它必须绿，失败即阻塞合并。
+      # 【注意】runner 上 Testcontainers 首次拉取 mysql:8.0.39 / redis:7-alpine 较慢，
+      # 且 Docker Hub 限流可能波及（images job 的 429 前车之鉴）；偶发拉取失败重跑即可，
+      # 持续失败则是真问题，不得改回 continue-on-error。
+      - name: 集成测试（硬门禁）
         run: mvn -B -f backend/pom.xml verify -Dsurefire.skip=true
-
-      # 把“允许失败”的运行结果显示出来：Sprint 评审要记录失败数量趋势，不能让黄色警告变成噪声
-      - name: 记录集成测试状态
-        if: always() && github.event_name == 'push'
-        run: echo "集成测试结果：**${{ steps.it.outcome }}**（S1 允许失败，S3 转硬门禁）" >> "$GITHUB_STEP_SUMMARY"
 
       - name: 归档测试报告
         if: always()
