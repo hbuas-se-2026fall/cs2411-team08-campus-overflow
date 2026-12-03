@@ -1,6 +1,7 @@
 package com.campusoverflow.identity.api;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -30,4 +31,7 @@ public interface IdentityApi {
      * 已被移除（REMOVED）的成员返回 false，立即失去课程内的读取与参与权限。
      */
     boolean isCourseMember(long userId, long courseId);
+
+    /** 该用户当前有效加入的课程 id 集合（B07：搜索可见性过滤使用）。 */
+    List<Long> joinedCourseIds(long userId);
 }

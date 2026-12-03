@@ -160,6 +160,12 @@ public class ReputationPersistenceAdapter
         return result;
     }
 
+    @Override
+    public List<LedgerEntry> findReputationEntries() {
+        return ledger.findReputationEntries(ReputationReason.namesOf(ReputationReason.Currency.REPUTATION))
+                .stream().map(ReputationPersistenceAdapter::toDomain).toList();
+    }
+
     // ---------------- BountyRepository ----------------
 
     @Override

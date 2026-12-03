@@ -51,4 +51,47 @@ class NotificationProjectorTest {
 
         assertThat(notifications.items).extracting(Notification::recipientId).containsExactly(2L);
     }
+
+    @Test
+    void unacceptedNotifiesAnswerAuthorIdempotently() {
+        com.campusoverflow.qa.api.event.AnswerUnacceptedEvent event =
+                new com.campusoverflow.qa.api.event.AnswerUnacceptedEvent("u1", DiscoveryFixtures.NOW, 50, 10, 2, 1, 1,
+                        "标题");
+
+        projector.on(event);
+        projector.on(event);
+
+        assertThat(notifications.items).hasSize(1);
+        assertThat(notifications.items.get(0).type()).isEqualTo(NotificationType.ANSWER_UNACCEPTED);
+        assertThat(notifications.items.get(0).recipientId()).isEqualTo(2);
+        assertThat(notifications.items.get(0).link()).isEqualTo("/questions/10");
+    }
+
+    @Test
+    void endorsementRevokedNotifiesAnswerAuthor() {
+        com.campusoverflow.qa.api.event.AnswerEndorsementRevokedEvent event =
+                new com.campusoverflow.qa.api.event.AnswerEndorsementRevokedEvent("r1", DiscoveryFixtures.NOW, 50, 10,
+                        2, 1, "MANUAL", 1);
+
+        projector.on(event);
+
+        assertThat(notifications.items).hasSize(1);
+        assertThat(notifications.items.get(0).type()).isEqualTo(NotificationType.ENDORSEMENT_REVOKED);
+        assertThat(notifications.items.get(0).recipientId()).isEqualTo(2);
+    }
+
+    @Test
+    void memberRemovedNotifiesRemovedUserWithCourseName() {
+        com.campusoverflow.identity.api.event.MemberRemovedEvent event =
+                new com.campusoverflow.identity.api.event.MemberRemovedEvent("m1", DiscoveryFixtures.NOW, 7, "数据结构",
+                        3, 1);
+
+        projector.on(event);
+
+        assertThat(notifications.items).hasSize(1);
+        assertThat(notifications.items.get(0).type()).isEqualTo(NotificationType.MEMBER_REMOVED);
+        assertThat(notifications.items.get(0).recipientId()).isEqualTo(3);
+        assertThat(notifications.items.get(0).title()).isEqualTo("你已被移出课程 数据结构");
+        assertThat(notifications.items.get(0).link()).isEqualTo("/courses/7");
+    }
 }

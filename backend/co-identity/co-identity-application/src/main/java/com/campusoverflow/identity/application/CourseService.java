@@ -1,5 +1,6 @@
 package com.campusoverflow.identity.application;
 
+import com.campusoverflow.identity.api.event.MemberRemovedEvent;
 import com.campusoverflow.identity.domain.Course;
 import com.campusoverflow.identity.domain.CourseMember;
 import com.campusoverflow.identity.domain.CourseRepository;
@@ -10,6 +11,8 @@ import com.campusoverflow.identity.domain.UserRepository;
 import com.campusoverflow.shared.domain.ConflictException;
 import com.campusoverflow.shared.domain.ForbiddenException;
 import com.campusoverflow.shared.domain.NotFoundException;
+import com.campusoverflow.shared.event.EventIds;
+import com.campusoverflow.shared.event.IntegrationEventPublisher;
 import com.campusoverflow.shared.security.Actor;
 import com.campusoverflow.shared.security.PermissionCache;
 import java.time.Clock;
@@ -28,13 +31,15 @@ public class CourseService {
     private final UserRepository users;
     private final Clock clock;
     private final PermissionCache permissionCache;
+    private final IntegrationEventPublisher events;
 
     public CourseService(CourseRepository courses, UserRepository users, Clock clock,
-                         PermissionCache permissionCache) {
+                         PermissionCache permissionCache, IntegrationEventPublisher events) {
         this.courses = courses;
         this.users = users;
         this.clock = clock;
         this.permissionCache = permissionCache;
+        this.events = events;
     }
 
     @Transactional
@@ -75,7 +80,7 @@ public class CourseService {
         permissionCache.evictAll(String.valueOf(userId));
     }
 
-    /** 移除课程成员（软删除）：教师/管理员操作，教师本人不可被移除。 */
+    /** 移除课程成员（软删除）：教师/管理员操作，教师本人不可被移除。B07：发布集成事件供通知。 */
     @Transactional
     public void removeMember(Actor actor, long courseId, long userId) {
         Course course = loadCourse(courseId);
@@ -84,6 +89,8 @@ public class CourseService {
         course.removeMember(actor, member, clock.instant());
         courses.saveMember(member);
         permissionCache.evictAll(String.valueOf(userId));
+        events.publish(new MemberRemovedEvent(EventIds.next(), clock.instant(), courseId, course.name(), userId,
+                actor.userId()));
     }
 
     /** 本人退出课程。 */

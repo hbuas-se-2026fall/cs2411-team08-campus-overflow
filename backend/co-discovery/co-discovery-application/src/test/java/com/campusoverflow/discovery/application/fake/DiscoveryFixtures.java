@@ -7,6 +7,7 @@ import com.campusoverflow.discovery.domain.search.SearchHit;
 import com.campusoverflow.discovery.domain.search.SearchIndex;
 import com.campusoverflow.discovery.domain.search.SearchPort;
 import com.campusoverflow.discovery.domain.search.SearchQuery;
+import com.campusoverflow.discovery.domain.search.SearchVisibility;
 import com.campusoverflow.identity.api.CourseSummary;
 import com.campusoverflow.identity.api.IdentityApi;
 import com.campusoverflow.identity.api.UserSummary;
@@ -185,6 +186,7 @@ public final class DiscoveryFixtures {
 
     public static class StubSearchPort implements SearchPort {
         private final List<SearchHit> hits = new ArrayList<>();
+        public SearchVisibility lastVisibility;
 
         public StubSearchPort hit(SearchHit hit) {
             hits.add(hit);
@@ -193,15 +195,32 @@ public final class DiscoveryFixtures {
 
         @Override
         public PageResult<SearchHit> search(SearchQuery query) {
+            return search(query, SearchVisibility.publicOnly());
+        }
+
+        @Override
+        public PageResult<SearchHit> search(SearchQuery query, SearchVisibility visibility) {
+            lastVisibility = visibility;
             return new PageResult<>(hits, hits.size(), query.page().page(), query.page().size());
         }
     }
 
     public static class StubIdentity implements IdentityApi {
         private final Map<Long, UserSummary> users = new HashMap<>();
+        private final Map<Long, Set<Long>> memberships = new HashMap<>();
+        private long memberSeed = 0;
 
         public StubIdentity user(long id, String name, Role role) {
             users.put(id, new UserSummary(id, name, role, true, "计算机工程学院"));
+            return this;
+        }
+
+        /** 配置某用户加入的课程集合（B07 搜索可见性）。 */
+        public StubIdentity member(long userId, long... courseIds) {
+            Set<Long> set = memberships.computeIfAbsent(userId, k -> new HashSet<>());
+            for (long c : courseIds) {
+                set.add(c);
+            }
             return this;
         }
 
@@ -234,14 +253,37 @@ public final class DiscoveryFixtures {
 
         @Override
         public boolean isCourseMember(long userId, long courseId) {
-            return true;
+            Set<Long> courses = memberships.get(userId);
+            return courses != null && courses.contains(courseId);
+        }
+
+        @Override
+        public List<Long> joinedCourseIds(long userId) {
+            return List.copyOf(memberships.getOrDefault(userId, Set.of()));
+        }
+    }
+
+    /** 内存版推荐反馈仓储（B07）。 */
+    public static class InMemoryRecEvents implements com.campusoverflow.discovery.domain.recommendation.RecEventRepository {
+        public final List<com.campusoverflow.discovery.domain.recommendation.RecEvent> items = new ArrayList<>();
+
+        @Override
+        public void append(com.campusoverflow.discovery.domain.recommendation.RecEvent event) {
+            items.add(event);
         }
     }
 
     public static class StubQa implements QaQueryApi {
+        private final Map<Long, QuestionRef> questions = new HashMap<>();
+
+        public StubQa question(long id, Long courseId, boolean deleted) {
+            questions.put(id, new QuestionRef(id, 99L, courseId, "问题" + id, null, deleted));
+            return this;
+        }
+
         @Override
         public Optional<QuestionRef> findQuestion(long questionId) {
-            return Optional.empty();
+            return Optional.ofNullable(questions.get(questionId));
         }
     }
 

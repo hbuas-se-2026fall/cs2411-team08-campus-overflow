@@ -3,6 +3,7 @@ package com.campusoverflow.reputation.domain;
 import com.campusoverflow.shared.page.PageRequest;
 import com.campusoverflow.shared.page.PageResult;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -35,4 +36,7 @@ public interface LedgerRepository {
 
     /** 对账：每个用户的 REPUTATION 币种流水总和（POINTS 币种不参与 FF-8）。 */
     Map<Long, Long> sumByUser();
+
+    /** 全量 REPUTATION 币种流水（按时间升序），供榜单重建重放（B07）。 */
+    List<LedgerEntry> findReputationEntries();
 }
