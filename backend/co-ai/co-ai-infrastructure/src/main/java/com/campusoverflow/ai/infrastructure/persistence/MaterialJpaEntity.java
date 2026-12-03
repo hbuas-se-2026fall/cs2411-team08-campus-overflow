@@ -55,8 +55,16 @@ public class MaterialJpaEntity {
     }
 
     public static MaterialJpaEntity from(Material m) {
-        return new MaterialJpaEntity(m.courseId(), m.title(), m.contentType(), m.storagePath(),
+        // id<=0 表示新建（insert 后回填）；否则必须带 id，否则状态回写会变成重复插入
+        // （B09 联调修复：markReady/markFailed 曾每次都插新行）
+        if (m.id() <= 0) {
+            return new MaterialJpaEntity(m.courseId(), m.title(), m.contentType(), m.storagePath(),
+                    m.uploaderId(), m.status(), m.createdAt());
+        }
+        MaterialJpaEntity entity = new MaterialJpaEntity(m.courseId(), m.title(), m.contentType(), m.storagePath(),
                 m.uploaderId(), m.status(), m.createdAt());
+        entity.id = m.id();
+        return entity;
     }
 
     public Material toDomain() {

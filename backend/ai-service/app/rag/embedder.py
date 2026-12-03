@@ -28,10 +28,15 @@ class DashScopeEmbedder(Embedder):
     def embed(self, texts: list[str]) -> list[list[float]]:
         from dashscope import TextEmbedding  # 延迟导入：P0 骨架无此依赖也能启动
 
-        resp = TextEmbedding.call(model=self.model, input=texts, api_key=self.api_key)
-        if resp.status_code != 200:
-            raise RuntimeError(f"DashScope embedding 失败：{resp.status_code} {resp.message}")
-        vectors = [[float(x) for x in item["embedding"]] for item in resp.output["embeddings"]]
+        vectors: list[list[float]] = []
+        # text-embedding-v3 单次最多 10 条输入，超限整批报错（B09 联调修复），按 10 条分批
+        for start in range(0, len(texts), 10):
+            batch = texts[start:start + 10]
+            resp = TextEmbedding.call(model=self.model, input=batch, api_key=self.api_key)
+            if resp.status_code != 200:
+                raise RuntimeError(f"DashScope embedding 失败：{resp.status_code} {resp.message}")
+            items = sorted(resp.output["embeddings"], key=lambda e: e.get("text_index", 0))
+            vectors.extend([float(x) for x in item["embedding"]] for item in items)
         self.dimension = len(vectors[0]) if vectors else self.dimension
         return vectors
 

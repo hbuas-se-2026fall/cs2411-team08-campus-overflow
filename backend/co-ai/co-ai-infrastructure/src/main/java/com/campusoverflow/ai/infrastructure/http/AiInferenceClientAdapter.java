@@ -16,7 +16,12 @@ public class AiInferenceClientAdapter implements AiInferenceClient {
     public AiInferenceClientAdapter(@Value("${co.ai.inference.base-url:http://localhost:8000}") String baseUrl,
                                     @Value("${co.security.internal-token:dev-internal-token}") String internalToken) {
         this.internalToken = internalToken;
-        this.client = RestClient.builder().baseUrl(baseUrl).build();
+        // 强制 HTTP/1.1：JDK HttpClient 默认对明文端点发起 h2c 升级，uvicorn 会拒绝
+        // （B09 联调修复："Unsupported upgrade request" → 400 Invalid HTTP request）
+        this.client = RestClient.builder()
+                .baseUrl(baseUrl)
+                .requestFactory(new org.springframework.http.client.SimpleClientHttpRequestFactory())
+                .build();
     }
 
     @Override
@@ -30,7 +35,20 @@ public class AiInferenceClientAdapter implements AiInferenceClient {
                 .toBodilessEntity();
     }
 
+    @Override
+    public void dispatchIngest(long materialId, long courseId, String storagePath) {
+        client.post().uri("/internal/materials/ingest")
+                .header("X-Internal-Token", internalToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(new IngestBody(materialId, courseId, storagePath))
+                .retrieve()
+                .toBodilessEntity();
+    }
+
     record DispatchBody(long runId, long questionId, long courseId, long questionVersion,
                         long actorId, String questionTitle) {
+    }
+
+    record IngestBody(long materialId, long courseId, String storagePath) {
     }
 }

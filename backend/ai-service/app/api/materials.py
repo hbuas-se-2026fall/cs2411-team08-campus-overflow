@@ -13,11 +13,12 @@ from app.config import Settings
 from app.rag.embedder import DashScopeEmbedder, FallbackEmbedder, TfidfEmbedder
 from app.rag.pipeline import IngestPipeline
 from app.rag.store import QdrantChunkStore
+from app.schemas import CamelModel
 
 router = APIRouter(prefix="/internal/materials", tags=["materials"])
 
 
-class IngestRequest(BaseModel):
+class IngestRequest(CamelModel):
     material_id: int = Field(gt=0)
     course_id: int = Field(gt=0)
     storage_path: str = Field(min_length=1)

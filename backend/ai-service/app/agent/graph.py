@@ -12,9 +12,12 @@
 from __future__ import annotations
 
 import json
+import logging
 from typing import Any, TypedDict
 
 from pydantic import BaseModel, Field
+
+logger = logging.getLogger(__name__)
 
 
 class RunState(TypedDict, total=False):
@@ -157,5 +160,6 @@ async def execute(compiled, state: RunState, java_base_url: str, internal_token:
         result = await compiled.ainvoke(state)
         return result.get("outcome", "failed")
     except Exception:
+        logger.exception("AI 推理失败，回调 FAILED：run_id=%s", state["run_id"])
         report_failure(java_base_url, internal_token, state["run_id"])
         return "failed"

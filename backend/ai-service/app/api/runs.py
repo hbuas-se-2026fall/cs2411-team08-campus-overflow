@@ -18,11 +18,12 @@ from app.agent.tools import JavaMcpTools
 from app.config import Settings
 from app.rag.embedder import DashScopeEmbedder, FallbackEmbedder, TfidfEmbedder
 from app.rag.store import QdrantChunkStore
+from app.schemas import CamelModel
 
 router = APIRouter(prefix="/ai-runs", tags=["ai-runs"])
 
 
-class RunRequest(BaseModel):
+class RunRequest(CamelModel):
     run_id: int = Field(gt=0, description="Java 侧创建的 AI 任务 ID（真相源在 Java）")
     question_id: int = Field(gt=0)
     course_id: int = Field(gt=0)
@@ -51,7 +52,7 @@ def _build_components(settings: Settings):
     store = QdrantChunkStore(settings.qdrant_url, settings.qdrant_api_key,
                              settings.qdrant_collection, primary.dimension)
     llm = make_llm(settings)
-    mcp = JavaMcpTools(settings.java_mcp_sse_url)
+    mcp = JavaMcpTools(settings.java_mcp_sse_url, settings.internal_token)
     return build_graph(llm, embedder, store, mcp, settings.java_base_url, settings.internal_token)
 
 

@@ -13,15 +13,19 @@ import httpx
 class JavaMcpTools:
     """Java MCP Server 的客户端封装：按名字调用工具，返回文本或结构化内容。"""
 
-    def __init__(self, sse_url: str):
+    def __init__(self, sse_url: str, internal_token: str = ""):
         self._sse_url = sse_url
+        # MCP SSE 端点受 Java InternalAuthFilter 令牌保护（与 /api/internal 同源）
+        self._headers = {"X-Internal-Token": internal_token} if internal_token else {}
         self._by_name: dict[str, Any] | None = None
 
     async def _tools(self) -> dict[str, Any]:
         if self._by_name is None:
             from langchain_mcp_adapters.client import MultiServerMCPClient
 
-            client = MultiServerMCPClient({"java": {"transport": "sse", "url": self._sse_url}})
+            client = MultiServerMCPClient(
+                {"java": {"transport": "sse", "url": self._sse_url, "headers": self._headers}}
+            )
             tools = await client.get_tools()
             self._by_name = {t.name: t for t in tools}
         return self._by_name
