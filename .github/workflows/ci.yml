@@ -24,17 +24,15 @@ env:
   # 由质量负责人在每个 Sprint 计划会后更新，随 PR 评审合入。
   #   S0（已完成）：co-shared-kernel + Identity 全上下文（对应 B01–B03）
   #   S1（已完成）：追加 co-qa/co-qa-domain、co-qa/co-qa-application（对应 B04）
-  #   S2（当前）：追加 co-reputation/co-reputation-domain、co-reputation/co-reputation-application
-  #               （对应 B05–B06；B07 未完成，discovery 不进范围）
+  #   S2（当前，收口）：追加 co-reputation（B05–B06）与 co-discovery（B07）两上下文各 domain/application
   #   S3：删除本变量，恢复全量 mvn test / verify（集成测试同时转硬门禁）
-  # 变更记录见 docs/ci/（S2 批次：2026-11-26-S2-门禁扩展完成记录.md）
+  # 变更记录见 docs/ci/（S2 批次：2026-11-26-S2-门禁扩展完成记录.md、2026-12-03-S2-收口-discovery.md）
   #
   # 注意 1：-pl 不会自动展开父聚合模块（-pl co-identity 只构建 pom 本身），
   #         因此必须列到具体子模块，否则会出现“跑了个寂寞”的假绿。
   # 注意 2：不要把 co-bootstrap 加入本列表。它依赖全部上下文，-am 会把
-  #         Q&A/Reputation/Discovery 一起拉进反应堆并执行其失败测试；
-  #         B01 的平台基础单测在“架构约束与平台基础单测”步骤中运行。
-  SPRINT_MODULES: "co-shared-kernel,co-identity/co-identity-domain,co-identity/co-identity-application,co-identity/co-identity-infrastructure,co-identity/co-identity-interfaces,co-qa/co-qa-domain,co-qa/co-qa-application,co-reputation/co-reputation-domain,co-reputation/co-reputation-application"
+  #         全部上下文一起拉进反应堆；B01 的平台基础单测在“架构约束与平台基础单测”步骤中运行。
+  SPRINT_MODULES: "co-shared-kernel,co-identity/co-identity-domain,co-identity/co-identity-application,co-identity/co-identity-infrastructure,co-identity/co-identity-interfaces,co-qa/co-qa-domain,co-qa/co-qa-application,co-reputation/co-reputation-domain,co-reputation/co-reputation-application,co-discovery/co-discovery-domain,co-discovery/co-discovery-application"
 
 jobs:
   backend:
