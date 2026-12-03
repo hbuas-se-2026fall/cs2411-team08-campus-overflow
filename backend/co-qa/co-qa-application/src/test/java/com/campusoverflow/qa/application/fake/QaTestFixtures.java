@@ -279,6 +279,11 @@ public final class QaTestFixtures {
         }
 
         @Override
+        public List<Long> joinedCourseIds(long userId) {
+            return List.of();
+        }
+
+        @Override
         public boolean canManageCourse(long userId, Long courseId) {
             return courseManagers.getOrDefault(userId, false);
         }

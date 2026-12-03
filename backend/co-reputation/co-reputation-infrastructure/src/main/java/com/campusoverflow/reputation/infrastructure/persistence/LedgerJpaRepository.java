@@ -55,4 +55,12 @@ public interface LedgerJpaRepository extends JpaRepository<LedgerJpaEntity, Long
             where l.reason in :reasons group by l.userId
             """)
     List<Object[]> sumGroupByUser(@Param("reasons") Collection<String> reasons);
+
+    /** 全量 REPUTATION 币种流水（按时间升序），供榜单重建重放（B07）。 */
+    @Query("""
+            select l from LedgerJpaEntity l
+            where l.reason in :reasons
+            order by l.createdAt asc, l.id asc
+            """)
+    List<LedgerJpaEntity> findReputationEntries(@Param("reasons") Collection<String> reasons);
 }

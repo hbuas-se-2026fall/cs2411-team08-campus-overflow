@@ -8,4 +8,7 @@ import com.campusoverflow.shared.page.PageResult;
  */
 public interface SearchPort {
     PageResult<SearchHit> search(SearchQuery query);
+
+    /** 按可见范围过滤后搜索：课程私有内容只出现在成员的结果里（B07）。 */
+    PageResult<SearchHit> search(SearchQuery query, SearchVisibility visibility);
 }

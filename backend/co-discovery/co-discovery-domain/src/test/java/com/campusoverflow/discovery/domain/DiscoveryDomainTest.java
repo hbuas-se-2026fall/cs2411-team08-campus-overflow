@@ -5,11 +5,14 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.campusoverflow.discovery.domain.notification.MentionParser;
 import com.campusoverflow.discovery.domain.notification.Notification;
+import com.campusoverflow.discovery.domain.notification.NotificationLink;
 import com.campusoverflow.discovery.domain.notification.NotificationType;
+import com.campusoverflow.discovery.domain.recommendation.RecEvent;
 import com.campusoverflow.discovery.domain.search.RelatedQuestionPolicy;
 import com.campusoverflow.discovery.domain.search.SearchIndex.RelatedCandidate;
 import com.campusoverflow.discovery.domain.search.SearchQuery;
 import com.campusoverflow.discovery.domain.search.SearchSort;
+import com.campusoverflow.discovery.domain.search.SearchVisibility;
 import com.campusoverflow.shared.domain.BusinessRuleException;
 import com.campusoverflow.shared.domain.ForbiddenException;
 import java.time.Instant;
@@ -61,5 +64,47 @@ class DiscoveryDomainTest {
         assertThatThrownBy(() -> n.markRead(8)).isInstanceOf(ForbiddenException.class);
         n.markRead(7);
         assertThat(n.read()).isTrue();
+    }
+
+    @Test
+    void searchVisibilityAllowsPublicAndJoinedCoursesOnly() {
+        SearchVisibility anon = SearchVisibility.publicOnly();
+        assertThat(anon.allows(null)).isTrue();
+        assertThat(anon.allows(3L)).isFalse();
+
+        SearchVisibility member = SearchVisibility.of(2L, List.of(1L, 5L));
+        assertThat(member.allows(null)).isTrue();
+        assertThat(member.allows(1L)).isTrue();
+        assertThat(member.allows(3L)).isFalse();
+
+        SearchVisibility admin = SearchVisibility.unrestricted(9L);
+        assertThat(admin.allows(3L)).isTrue();
+        assertThat(admin.unrestricted()).isTrue();
+        assertThat(member.unrestricted()).isFalse();
+        assertThat(member.actorId()).isEqualTo(2L);
+    }
+
+    @Test
+    void notificationLinksAreParsedByKind() {
+        assertThat(NotificationLink.parse("/questions/42").kind()).isEqualTo(NotificationLink.Kind.QUESTION);
+        assertThat(NotificationLink.parse("/questions/42").refId()).isEqualTo(42L);
+        assertThat(NotificationLink.parse("/courses/7").kind()).isEqualTo(NotificationLink.Kind.COURSE);
+        assertThat(NotificationLink.parse("/courses/7").refId()).isEqualTo(7L);
+        assertThat(NotificationLink.parse("/users/9/reputation").kind()).isEqualTo(NotificationLink.Kind.OTHER);
+        assertThat(NotificationLink.parse(null).kind()).isEqualTo(NotificationLink.Kind.OTHER);
+        assertThat(NotificationLink.parse("/questions/abc").kind()).isEqualTo(NotificationLink.Kind.OTHER);
+    }
+
+    @Test
+    void recEventFactoriesSetKind() {
+        Instant now = Instant.now();
+        RecEvent exposed = RecEvent.exposed(1, 2, 7L, now);
+        assertThat(exposed.kind()).isEqualTo(RecEvent.Kind.EXPOSED);
+        assertThat(exposed.actorId()).isEqualTo(7L);
+        RecEvent clicked = RecEvent.clicked(1, 2, null, now);
+        assertThat(clicked.kind()).isEqualTo(RecEvent.Kind.CLICKED);
+        assertThat(clicked.actorId()).isNull();
+        assertThatThrownBy(() -> new RecEvent(null, 1, 2, null, null, now))
+                .isInstanceOf(NullPointerException.class);
     }
 }
