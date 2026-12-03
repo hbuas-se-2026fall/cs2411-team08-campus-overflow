@@ -17,7 +17,8 @@ class StoredChunk:
 
 class ChunkStore(ABC):
     @abstractmethod
-    def upsert(self, course_id: int, material_id: int, chunks: list[Chunk], vectors: list[list[float]]) -> None:
+    def upsert(self, course_id: int, material_id: int, chunks: list[Chunk], vectors: list[list[float]],
+               chunk_ids: list[int | None] | None = None) -> None:
         ...
 
     @abstractmethod
@@ -53,9 +54,12 @@ class QdrantChunkStore(ChunkStore):
     def _point_id(self, material_id: int, index: int) -> int:
         return material_id * 1_000_000 + index
 
-    def upsert(self, course_id: int, material_id: int, chunks: list[Chunk], vectors: list[list[float]]) -> None:
+    def upsert(self, course_id: int, material_id: int, chunks: list[Chunk], vectors: list[list[float]],
+               chunk_ids: list[int | None] | None = None) -> None:
         from qdrant_client.models import PointStruct
 
+        # chunk_ids 为 MySQL ai_chunk 自增 ID（B09 打通）：写进 payload，检索引用时用它
+        ids = chunk_ids if chunk_ids is not None else [None] * len(chunks)
         points = [
             PointStruct(
                 id=self._point_id(material_id, c.index),
@@ -64,6 +68,7 @@ class QdrantChunkStore(ChunkStore):
                     "course_id": course_id,
                     "material_id": material_id,
                     "chunk_index": c.index,
+                    "chunk_id": ids[i],
                     "content": c.content,
                     "chapter": c.chapter,
                     "page_no": c.page_no,
@@ -71,7 +76,7 @@ class QdrantChunkStore(ChunkStore):
                     "end_offset": c.end_offset,
                 },
             )
-            for c, v in zip(chunks, vectors)
+            for i, (c, v) in enumerate(zip(chunks, vectors))
         ]
         self.client.upsert(collection_name=self.collection, points=points)
 

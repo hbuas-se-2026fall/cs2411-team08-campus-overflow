@@ -23,10 +23,13 @@ class IngestResult:
 
 class IngestPipeline:
     def __init__(self, embedder: Embedder, store: ChunkStore, storage_base_dir: str,
-                 max_tokens: int = 400, overlap: int = 40):
+                 chunk_sink=None, max_tokens: int = 400, overlap: int = 40):
         self.embedder = embedder
         self.store = store
         self.storage_base_dir = storage_base_dir
+        # chunk_sink(course_id, material_id, chunks) -> list[int|None]：
+        # B09 打通——分块先回调 Java 落 ai_chunk 拿自增 ID，再随 payload 写入 Qdrant
+        self.chunk_sink = chunk_sink
         self.max_tokens = max_tokens
         self.overlap = overlap
 
@@ -36,9 +39,10 @@ class IngestPipeline:
         chunks = chunk_markdown(markdown, max_tokens=self.max_tokens, overlap=self.overlap)
         if not chunks:
             raise parser.ParseError("没有可入库的内容块")
+        chunk_ids = self.chunk_sink(course_id, material_id, chunks) if self.chunk_sink else [None] * len(chunks)
         vectors = self.embedder.embed([c.content for c in chunks])
         # 新版本入库：先删旧块再写，保证原子可见（Java 侧发布时再切换有效版本）
         self.store.delete_by_material(course_id, material_id)
-        self.store.upsert(course_id, material_id, chunks, vectors)
+        self.store.upsert(course_id, material_id, chunks, vectors, chunk_ids=chunk_ids)
         used_fallback = getattr(self.embedder, "used_fallback", False)
         return IngestResult(material_id, course_id, len(chunks), used_fallback)

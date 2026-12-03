@@ -25,7 +25,7 @@ class FakeStore(ChunkStore):
         self.upserted: list[tuple[int, int, list[Chunk]]] = []
         self.deleted: list[tuple[int, int]] = []
 
-    def upsert(self, course_id, material_id, chunks, vectors):
+    def upsert(self, course_id, material_id, chunks, vectors, chunk_ids=None):
         assert len(chunks) == len(vectors)
         self.upserted.append((course_id, material_id, chunks))
 
