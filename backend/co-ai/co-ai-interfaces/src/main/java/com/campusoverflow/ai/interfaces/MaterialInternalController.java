@@ -1,10 +1,14 @@
 package com.campusoverflow.ai.interfaces;
 
+import com.campusoverflow.ai.application.ChunkMeta;
 import com.campusoverflow.ai.application.MaterialService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.constraints.NotNull;
+import java.util.List;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -32,5 +36,18 @@ public class MaterialInternalController {
     @PostMapping("/api/internal/materials/{id}/failed")
     public void markFailed(@PathVariable long id) {
         materials.markFailed(id);
+    }
+
+    @Operation(summary = "B09：登记分块元数据（先删旧再插新），返回自增块 ID 供写 Qdrant payload")
+    @PostMapping("/api/internal/materials/{id}/chunks")
+    public List<Long> saveChunks(@PathVariable long id, @RequestBody @NotNull List<ChunkRequest> chunks) {
+        return materials.replaceChunks(id, chunks.stream()
+                .map(r -> new ChunkMeta(r.index(), r.content(), r.chapter(), r.pageNo(),
+                        r.startOffset(), r.endOffset(), r.tokenCount()))
+                .toList());
+    }
+
+    public record ChunkRequest(int index, String content, String chapter, Integer pageNo,
+                               Integer startOffset, Integer endOffset, int tokenCount) {
     }
 }

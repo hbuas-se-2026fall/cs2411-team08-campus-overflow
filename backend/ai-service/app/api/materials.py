@@ -13,11 +13,12 @@ from app.config import Settings
 from app.rag.embedder import DashScopeEmbedder, FallbackEmbedder, TfidfEmbedder
 from app.rag.pipeline import IngestPipeline
 from app.rag.store import QdrantChunkStore
+from app.schemas import CamelModel
 
 router = APIRouter(prefix="/internal/materials", tags=["materials"])
 
 
-class IngestRequest(BaseModel):
+class IngestRequest(CamelModel):
     material_id: int = Field(gt=0)
     course_id: int = Field(gt=0)
     storage_path: str = Field(min_length=1)
@@ -32,7 +33,24 @@ def _pipeline(settings: Settings) -> IngestPipeline:
     embedder = FallbackEmbedder(primary, TfidfEmbedder())
     store = QdrantChunkStore(settings.qdrant_url, settings.qdrant_api_key,
                              settings.qdrant_collection, primary.dimension)
-    return IngestPipeline(embedder, store, settings.material_storage_path)
+
+    def chunk_sink(course_id: int, material_id: int, chunks) -> list[int | None]:
+        # B09：分块先登记到 Java（ai_chunk 真相源），拿自增 ID 随 payload 写 Qdrant
+        with httpx.Client() as client:
+            resp = client.post(
+                f"{settings.java_base_url}/api/internal/materials/{material_id}/chunks",
+                headers={"X-Internal-Token": settings.internal_token},
+                json=[{
+                    "index": c.index, "content": c.content, "chapter": c.chapter,
+                    "pageNo": c.page_no, "startOffset": c.start_offset,
+                    "endOffset": c.end_offset, "tokenCount": c.token_count,
+                } for c in chunks],
+                timeout=15,
+            )
+            resp.raise_for_status()
+            return list(resp.json())
+
+    return IngestPipeline(embedder, store, settings.material_storage_path, chunk_sink=chunk_sink)
 
 
 def _verify_internal(x_internal_token: str | None, settings: Settings) -> None:

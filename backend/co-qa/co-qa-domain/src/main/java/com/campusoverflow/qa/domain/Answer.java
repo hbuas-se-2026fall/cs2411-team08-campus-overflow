@@ -44,7 +44,8 @@ public class Answer {
     public static Answer submit(Question question, long authorId, MarkdownBody body, Instant now) {
         Objects.requireNonNull(question, "question 不能为空");
         question.ensureOpenForAnswers();
-        return new Answer(null, question.id(), authorId, body, AnswerSource.HUMAN, 0, null, now, null, null, 0);
+        // updated_at 非空约束：提交即视为最后更新（B09 联调修复，qa_answer.updated_at 为 NOT NULL）
+        return new Answer(null, question.id(), authorId, body, AnswerSource.HUMAN, 0, null, now, now, null, 0);
     }
 
     /** 旧调用点兼容：历史数据一律视为人工回答。 */

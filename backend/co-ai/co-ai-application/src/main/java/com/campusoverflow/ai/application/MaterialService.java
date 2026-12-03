@@ -23,11 +23,14 @@ public class MaterialService {
 
     private final MaterialRepository materials;
     private final IdentityApi identity;
+    private final ChunkIngestPort chunkIngest;
     private final Clock clock;
 
-    public MaterialService(MaterialRepository materials, IdentityApi identity, Clock clock) {
+    public MaterialService(MaterialRepository materials, IdentityApi identity,
+                           ChunkIngestPort chunkIngest, Clock clock) {
         this.materials = materials;
         this.identity = identity;
+        this.chunkIngest = chunkIngest;
         this.clock = clock;
     }
 
@@ -97,6 +100,16 @@ public class MaterialService {
     @Transactional(readOnly = true)
     public List<MaterialView> usableByCourse(long courseId) {
         return materials.findUsableByCourse(courseId).stream().map(MaterialService::toView).toList();
+    }
+
+    /**
+     * B09 打通 B08 缺口：Python 分块后回调登记 ai_chunk（引用校验与 load_chunk 的真相源），
+     * 返回自增块 ID（与入参顺序一致），Python 将其写入 Qdrant payload 供引用对应。
+     */
+    @Transactional
+    public List<Long> replaceChunks(long materialId, List<ChunkMeta> chunks) {
+        Material material = requireMaterial(materialId);
+        return chunkIngest.replaceChunks(materialId, material.courseId(), chunks);
     }
 
     private Material requireMaterial(long id) {

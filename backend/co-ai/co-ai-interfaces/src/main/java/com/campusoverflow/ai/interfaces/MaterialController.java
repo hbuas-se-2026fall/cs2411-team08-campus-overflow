@@ -1,5 +1,6 @@
 package com.campusoverflow.ai.interfaces;
 
+import com.campusoverflow.ai.application.AiInferenceClient;
 import com.campusoverflow.ai.application.MaterialService;
 import com.campusoverflow.ai.application.MaterialView;
 import com.campusoverflow.shared.page.PageRequest;
@@ -25,9 +26,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class MaterialController {
 
     private final MaterialService materials;
+    private final AiInferenceClient inference;
 
-    public MaterialController(MaterialService materials) {
+    public MaterialController(MaterialService materials, AiInferenceClient inference) {
         this.materials = materials;
+        this.inference = inference;
     }
 
     @Operation(summary = "注册资料版本（元数据；二进制另行走受控存储）")
@@ -36,6 +39,13 @@ public class MaterialController {
                                                      @PathVariable long courseId,
                                                      @RequestBody UploadRequest req) {
         MaterialView view = materials.upload(actor, courseId, req.title(), req.contentType(), req.storagePath());
+        // 事务已提交后异步派发 Python 解析入库（B09 联调补齐）；派发失败置 FAILED 并原样抛出
+        try {
+            inference.dispatchIngest(view.id(), courseId, req.storagePath());
+        } catch (RuntimeException e) {
+            materials.markFailed(view.id());
+            throw e;
+        }
         return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("id", view.id()));
     }
 

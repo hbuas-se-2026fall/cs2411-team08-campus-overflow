@@ -83,7 +83,7 @@ class MaterialServiceTest {
     void teacherCanUploadAndListIsMemberScoped() {
         InMemoryMaterials repo = new InMemoryMaterials();
         StubIdentity identity = new StubIdentity();
-        MaterialService service = new MaterialService(repo, identity, CLOCK);
+        MaterialService service = new MaterialService(repo, identity, (m, c, chunks) -> List.of(), CLOCK);
 
         var view = service.upload(TEACHER, 10, "讲义", "application/pdf", "/ai/m/1");
         assertThat(view.status()).isEqualTo("UPLOADED");
@@ -94,7 +94,7 @@ class MaterialServiceTest {
     @Test
     void duplicateUploadRejected() {
         InMemoryMaterials repo = new InMemoryMaterials();
-        MaterialService service = new MaterialService(repo, new StubIdentity(), CLOCK);
+        MaterialService service = new MaterialService(repo, new StubIdentity(), (m, c, chunks) -> List.of(), CLOCK);
         service.upload(TEACHER, 10, "讲义", "pdf", "/ai/m/1");
         assertThatThrownBy(() -> service.upload(TEACHER, 10, "讲义", "pdf", "/ai/m/2"))
                 .isInstanceOf(ConflictException.class);
@@ -104,7 +104,7 @@ class MaterialServiceTest {
     void nonManagerCannotUpload() {
         StubIdentity identity = new StubIdentity();
         identity.canManage = false;
-        MaterialService service = new MaterialService(new InMemoryMaterials(), identity, CLOCK);
+        MaterialService service = new MaterialService(new InMemoryMaterials(), identity, (m, c, chunks) -> List.of(), CLOCK);
         assertThatThrownBy(() -> service.upload(STUDENT, 10, "讲义", "pdf", "/p"))
                 .isInstanceOf(ForbiddenException.class);
     }
@@ -113,7 +113,7 @@ class MaterialServiceTest {
     void nonMemberCannotList() {
         StubIdentity identity = new StubIdentity();
         identity.member = false;
-        MaterialService service = new MaterialService(new InMemoryMaterials(), identity, CLOCK);
+        MaterialService service = new MaterialService(new InMemoryMaterials(), identity, (m, c, chunks) -> List.of(), CLOCK);
         assertThatThrownBy(() -> service.list(STUDENT, 10, new PageRequest(1, 20)))
                 .isInstanceOf(ForbiddenException.class);
     }
@@ -121,7 +121,7 @@ class MaterialServiceTest {
     @Test
     void callbacksDriveStatusAndUsableSources() {
         InMemoryMaterials repo = new InMemoryMaterials();
-        MaterialService service = new MaterialService(repo, new StubIdentity(), CLOCK);
+        MaterialService service = new MaterialService(repo, new StubIdentity(), (m, c, chunks) -> List.of(), CLOCK);
         long id = service.upload(TEACHER, 10, "讲义", "pdf", "/p").id();
 
         service.markReady(id);
@@ -139,7 +139,7 @@ class MaterialServiceTest {
     @Test
     void failedCallbackAllowsRetry() {
         InMemoryMaterials repo = new InMemoryMaterials();
-        MaterialService service = new MaterialService(repo, new StubIdentity(), CLOCK);
+        MaterialService service = new MaterialService(repo, new StubIdentity(), (m, c, chunks) -> List.of(), CLOCK);
         long id = service.upload(TEACHER, 10, "讲义", "pdf", "/p").id();
         service.markFailed(id);
         assertThat(repo.findById(id).orElseThrow().status()).isEqualTo(MaterialStatus.FAILED);
@@ -149,7 +149,7 @@ class MaterialServiceTest {
 
     @Test
     void unknownMaterialThrows() {
-        MaterialService service = new MaterialService(new InMemoryMaterials(), new StubIdentity(), CLOCK);
+        MaterialService service = new MaterialService(new InMemoryMaterials(), new StubIdentity(), (m, c, chunks) -> List.of(), CLOCK);
         assertThatThrownBy(() -> service.get(ADMIN, 999)).isInstanceOf(
                 com.campusoverflow.shared.domain.NotFoundException.class);
     }
