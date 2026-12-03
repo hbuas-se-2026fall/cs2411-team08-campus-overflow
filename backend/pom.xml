@@ -35,8 +35,9 @@
         <commonmark.version>0.24.0</commonmark.version>
         <owasp-sanitizer.version>20240325.1</owasp-sanitizer.version>
         <jacoco.version>0.8.12</jacoco.version>
-        <!-- 领域层行覆盖率门禁（适应度函数 FF-4）。学生版初始为 0，Sprint 4 前应提升到 0.80 -->
-        <domain.coverage.minimum>0</domain.coverage.minimum>
+        <!-- 领域层行覆盖率门禁（适应度函数 FF-4）。S3 收口起全量生效：4 个领域模块均须 ≥ 0.70
+             （identity 86%、qa 与 reputation 在 S1/S2 已达标、discovery 80.2%）；0.80 为后续目标 -->
+        <domain.coverage.minimum>0.70</domain.coverage.minimum>
     </properties>
 
     <dependencyManagement>
