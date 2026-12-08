@@ -39,7 +39,8 @@ class MaterialServiceTest {
         public Material save(Material m) {
             Material stored = m.id() > 0 ? m : Material.reconstitute(
                     seq++, m.courseId(), m.title(), m.contentType(), m.storagePath(),
-                    m.uploaderId(), m.status(), m.createdAt());
+                    m.uploaderId(), m.versionNo(), m.sourceHash(), m.replacesId(),
+                    m.status(), m.validFrom(), m.validTo(), m.createdAt());
             db.put(stored.id(), stored);
             return stored;
         }
@@ -152,5 +153,37 @@ class MaterialServiceTest {
         MaterialService service = new MaterialService(new InMemoryMaterials(), new StubIdentity(), (m, c, chunks) -> List.of(), CLOCK);
         assertThatThrownBy(() -> service.get(ADMIN, 999)).isInstanceOf(
                 com.campusoverflow.shared.domain.NotFoundException.class);
+    }
+
+    @Test
+    void newVersionKeepsOldUsableUntilPublish() {
+        InMemoryMaterials repo = new InMemoryMaterials();
+        MaterialService service = new MaterialService(repo, new StubIdentity(), (m, c, chunks) -> List.of(), CLOCK);
+        long oldId = service.upload(TEACHER, 10, "讲义", "pdf", "/p1", "h1").id();
+        service.markReady(oldId);
+        service.publish(TEACHER, oldId);
+
+        var next = service.createVersion(TEACHER, oldId, "pdf", "/p2", "h2");
+        assertThat(next.versionNo()).isEqualTo(2);
+        assertThat(next.replacesId()).isEqualTo(oldId);
+        assertThat(repo.findById(oldId).orElseThrow().validTo()).isNull();
+        // 新版本尚在 UPLOADED，不作为证据；旧版本继续有效
+        assertThat(service.usableByCourse(10)).hasSize(1);
+
+        service.markReady(next.id());
+        service.publish(TEACHER, next.id());
+        assertThat(repo.findById(oldId).orElseThrow().validTo()).isEqualTo(NOW);
+        assertThat(service.usableByCourse(10)).hasSize(1);
+    }
+
+    @Test
+    void disableExpiresSource() {
+        InMemoryMaterials repo = new InMemoryMaterials();
+        MaterialService service = new MaterialService(repo, new StubIdentity(), (m, c, chunks) -> List.of(), CLOCK);
+        long id = service.upload(TEACHER, 10, "讲义", "pdf", "/p").id();
+        service.markReady(id);
+        service.disable(TEACHER, id);
+        assertThat(repo.findById(id).orElseThrow().validTo()).isEqualTo(NOW);
+        assertThat(service.usableByCourse(10)).isEmpty();
     }
 }

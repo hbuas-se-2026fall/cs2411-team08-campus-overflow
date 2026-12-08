@@ -47,12 +47,29 @@ public class ChunkJpaEntity {
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
+    @Column(name = "material_version", nullable = false)
+    private int materialVersion;
+
+    @Column(name = "source_hash", length = 64)
+    private String sourceHash;
+
+    @Column(name = "valid_to")
+    private Instant validTo;
+
     protected ChunkJpaEntity() {
+    }
+
+    /** 兼容旧调用：版本 1、无来源哈希、未失效。 */
+    public ChunkJpaEntity(long materialId, long courseId, int chunkIndex, String content, String chapter,
+                          Integer pageNo, Integer startOffset, Integer endOffset, int tokenCount,
+                          Instant createdAt) {
+        this(materialId, courseId, chunkIndex, content, chapter, pageNo, startOffset, endOffset,
+                tokenCount, createdAt, 1, null, null);
     }
 
     public ChunkJpaEntity(long materialId, long courseId, int chunkIndex, String content, String chapter,
                           Integer pageNo, Integer startOffset, Integer endOffset, int tokenCount,
-                          Instant createdAt) {
+                          Instant createdAt, int materialVersion, String sourceHash, Instant validTo) {
         this.materialId = materialId;
         this.courseId = courseId;
         this.chunkIndex = chunkIndex;
@@ -63,9 +80,15 @@ public class ChunkJpaEntity {
         this.endOffset = endOffset;
         this.tokenCount = tokenCount;
         this.createdAt = createdAt;
+        this.materialVersion = materialVersion;
+        this.sourceHash = sourceHash;
+        this.validTo = validTo;
     }
 
     public Long getId() { return id; }
     public long getMaterialId() { return materialId; }
     public int getChunkIndex() { return chunkIndex; }
+    public int getMaterialVersion() { return materialVersion; }
+    public String getSourceHash() { return sourceHash; }
+    public Instant getValidTo() { return validTo; }
 }

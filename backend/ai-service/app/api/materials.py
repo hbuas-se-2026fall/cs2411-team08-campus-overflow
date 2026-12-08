@@ -22,6 +22,8 @@ class IngestRequest(CamelModel):
     material_id: int = Field(gt=0)
     course_id: int = Field(gt=0)
     storage_path: str = Field(min_length=1)
+    material_version: int = Field(default=1, gt=0)
+    source_hash: str | None = None
 
 
 def get_settings() -> Settings:
@@ -34,8 +36,9 @@ def _pipeline(settings: Settings) -> IngestPipeline:
     store = QdrantChunkStore(settings.qdrant_url, settings.qdrant_api_key,
                              settings.qdrant_collection, primary.dimension)
 
-    def chunk_sink(course_id: int, material_id: int, chunks) -> list[int | None]:
-        # B09：分块先登记到 Java（ai_chunk 真相源），拿自增 ID 随 payload 写 Qdrant
+    def chunk_sink(course_id: int, material_id: int, chunks, material_version: int = 1,
+                   source_hash: str | None = None) -> list[int | None]:
+        # B09/B10-1：分块先登记到 Java（ai_chunk 真相源），拿自增 ID 随 payload 写 Qdrant
         with httpx.Client() as client:
             resp = client.post(
                 f"{settings.java_base_url}/api/internal/materials/{material_id}/chunks",
@@ -44,6 +47,8 @@ def _pipeline(settings: Settings) -> IngestPipeline:
                     "index": c.index, "content": c.content, "chapter": c.chapter,
                     "pageNo": c.page_no, "startOffset": c.start_offset,
                     "endOffset": c.end_offset, "tokenCount": c.token_count,
+                    "materialVersion": material_version, "sourceHash": source_hash,
+                    "courseId": course_id,
                 } for c in chunks],
                 timeout=15,
             )
@@ -65,7 +70,8 @@ async def ingest(req: IngestRequest,
     _verify_internal(x_internal_token, settings)
     pipeline = _pipeline(settings)
     try:
-        result = pipeline.ingest(req.material_id, req.course_id, req.storage_path)
+        result = pipeline.ingest(req.material_id, req.course_id, req.storage_path,
+                                 material_version=req.material_version, source_hash=req.source_hash)
     except Exception as exc:  # 解析/入库失败 → 回调 failed，让 Java 状态机进入 FAILED（可重试）
         with httpx.Client() as client:
             client.post(
@@ -83,3 +89,19 @@ async def ingest(req: IngestRequest,
         )
     return {"accepted": True, "status": "ready", "chunk_count": result.chunk_count,
             "used_fallback_embedding": result.used_fallback_embedding}
+
+
+class DisposeRequest(CamelModel):
+    course_id: int = Field(gt=0)
+
+
+@router.post("/{material_id}/dispose")
+async def dispose(material_id: int, req: DisposeRequest,
+                  x_internal_token: str | None = Header(default=None),
+                  settings: Settings = Depends(get_settings)) -> dict:
+    """B10-1：资料停用/删除时按 material_id 清理 Qdrant 向量，防孤儿点。"""
+    _verify_internal(x_internal_token, settings)
+    store = QdrantChunkStore(settings.qdrant_url, settings.qdrant_api_key,
+                             settings.qdrant_collection, 1024)
+    store.delete_by_material(req.course_id, material_id)
+    return {"accepted": True, "deleted": True}

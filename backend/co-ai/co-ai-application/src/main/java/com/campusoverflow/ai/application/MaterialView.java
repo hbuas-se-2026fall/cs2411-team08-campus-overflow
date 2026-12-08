@@ -10,5 +10,16 @@ public record MaterialView(
         String contentType,
         String status,
         long uploaderId,
-        Instant createdAt) {
+        Instant createdAt,
+        int versionNo,
+        String sourceHash,
+        long replacesId,
+        Instant validFrom,
+        Instant validTo) {
+
+    /** 兼容旧调用（B10 前的 7 字段投影）。 */
+    public MaterialView(long id, long courseId, String title, String contentType,
+                        String status, long uploaderId, Instant createdAt) {
+        this(id, courseId, title, contentType, status, uploaderId, createdAt, 1, null, 0, null, null);
+    }
 }

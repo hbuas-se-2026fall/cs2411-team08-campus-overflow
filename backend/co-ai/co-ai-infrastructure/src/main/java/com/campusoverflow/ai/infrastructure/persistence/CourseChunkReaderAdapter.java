@@ -19,7 +19,7 @@ public class CourseChunkReaderAdapter implements CourseChunkReader {
     @Override
     public Optional<ChunkView> findById(long chunkId) {
         String sql = "SELECT id, material_id, course_id, content, chapter, page_no, start_offset, end_offset "
-                + "FROM ai_chunk WHERE id = ?";
+                + "FROM ai_chunk WHERE id = ? AND valid_to IS NULL";
         return jdbc.query(sql, rs -> {
             if (!rs.next()) {
                 return Optional.empty();

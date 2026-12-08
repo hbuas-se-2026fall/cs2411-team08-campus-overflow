@@ -36,4 +36,26 @@ public class CourseChunkLookupAdapter implements CourseChunkLookup {
         Integer count = jdbc.queryForObject(sql, Integer.class, args);
         return count != null && count == chunkIds.size();
     }
+
+    @Override
+    public boolean allUsableBelongToCourse(Collection<Long> chunkIds, long courseId) {
+        if (chunkIds == null || chunkIds.isEmpty()) {
+            return false;
+        }
+        StringJoiner placeholders = new StringJoiner(",", "(", ")");
+        Object[] args = new Object[chunkIds.size() + 1];
+        args[0] = courseId;
+        int i = 1;
+        for (Long id : chunkIds) {
+            placeholders.add("?");
+            args[i++] = id;
+        }
+        // B10-1：只认未失效且来源状态允许的块；防止停用/旧版本资料继续被引用
+        String sql = "SELECT COUNT(*) FROM ai_chunk c JOIN ai_material m ON m.id = c.material_id "
+                + "WHERE c.course_id = ? AND c.valid_to IS NULL "
+                + "AND m.status IN ('READY','PUBLISHED') AND m.valid_to IS NULL "
+                + "AND c.id IN " + placeholders;
+        Integer count = jdbc.queryForObject(sql, Integer.class, args);
+        return count != null && count == chunkIds.size();
+    }
 }

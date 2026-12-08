@@ -37,10 +37,26 @@ public class AiInferenceClientAdapter implements AiInferenceClient {
 
     @Override
     public void dispatchIngest(long materialId, long courseId, String storagePath) {
+        dispatchIngest(materialId, courseId, storagePath, 1, null);
+    }
+
+    @Override
+    public void dispatchIngest(long materialId, long courseId, String storagePath,
+                               int versionNo, String sourceHash) {
         client.post().uri("/internal/materials/ingest")
                 .header("X-Internal-Token", internalToken)
                 .contentType(MediaType.APPLICATION_JSON)
-                .body(new IngestBody(materialId, courseId, storagePath))
+                .body(new IngestBody(materialId, courseId, storagePath, versionNo, sourceHash))
+                .retrieve()
+                .toBodilessEntity();
+    }
+
+    @Override
+    public void disposeIngest(long materialId, long courseId) {
+        client.post().uri("/internal/materials/{id}/dispose", materialId)
+                .header("X-Internal-Token", internalToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(new DisposeBody(courseId))
                 .retrieve()
                 .toBodilessEntity();
     }
@@ -49,6 +65,10 @@ public class AiInferenceClientAdapter implements AiInferenceClient {
                         long actorId, String questionTitle) {
     }
 
-    record IngestBody(long materialId, long courseId, String storagePath) {
+    record IngestBody(long materialId, long courseId, String storagePath,
+                      int materialVersion, String sourceHash) {
+    }
+
+    record DisposeBody(long courseId) {
     }
 }

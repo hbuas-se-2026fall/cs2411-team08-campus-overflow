@@ -18,7 +18,8 @@ class StoredChunk:
 class ChunkStore(ABC):
     @abstractmethod
     def upsert(self, course_id: int, material_id: int, chunks: list[Chunk], vectors: list[list[float]],
-               chunk_ids: list[int | None] | None = None) -> None:
+               chunk_ids: list[int | None] | None = None, material_version: int = 1,
+               source_hash: str | None = None, valid_to: str | None = None) -> None:
         ...
 
     @abstractmethod
@@ -44,18 +45,24 @@ class QdrantChunkStore(ChunkStore):
                 vectors_config=VectorParams(size=vector_size, distance=Distance.COSINE),
             )
         # 过滤字段必须建 payload 索引（Cloud 对无索引的过滤直接 400），幂等可重复执行
-        for field in ("course_id", "material_id"):
+        for field in ("course_id", "material_id", "material_version"):
             self.client.create_payload_index(
                 collection_name=collection,
                 field_name=field,
                 field_schema=PayloadSchemaType.INTEGER,
             )
+        self.client.create_payload_index(
+            collection_name=collection,
+            field_name="valid_to",
+            field_schema=PayloadSchemaType.KEYWORD,
+        )
 
     def _point_id(self, material_id: int, index: int) -> int:
         return material_id * 1_000_000 + index
 
     def upsert(self, course_id: int, material_id: int, chunks: list[Chunk], vectors: list[list[float]],
-               chunk_ids: list[int | None] | None = None) -> None:
+               chunk_ids: list[int | None] | None = None, material_version: int = 1,
+               source_hash: str | None = None, valid_to: str | None = None) -> None:
         from qdrant_client.models import PointStruct
 
         # chunk_ids 为 MySQL ai_chunk 自增 ID（B09 打通）：写进 payload，检索引用时用它
@@ -67,6 +74,9 @@ class QdrantChunkStore(ChunkStore):
                 payload={
                     "course_id": course_id,
                     "material_id": material_id,
+                    "material_version": material_version,
+                    "source_hash": source_hash,
+                    "valid_to": valid_to,
                     "chunk_index": c.index,
                     "chunk_id": ids[i],
                     "content": c.content,
@@ -92,15 +102,17 @@ class QdrantChunkStore(ChunkStore):
         )
 
     def search(self, course_id: int, vector: list[float], limit: int) -> list[StoredChunk]:
-        from qdrant_client.models import Filter, FieldCondition, MatchValue
+        from qdrant_client.models import Filter, FieldCondition, MatchValue, IsNull
 
         # qdrant-client >=1.10 推荐 query_points（旧 client.search 已在 1.16+ 移除）
+        # B10-1：失效版本的块不参与召回
         response = self.client.query_points(
             collection_name=self.collection,
             query=vector,
             limit=limit,
             query_filter=Filter(must=[
                 FieldCondition(key="course_id", match=MatchValue(value=course_id)),
+                FieldCondition(key="valid_to", is_null=IsNull(True)),
             ]),
         )
         return [

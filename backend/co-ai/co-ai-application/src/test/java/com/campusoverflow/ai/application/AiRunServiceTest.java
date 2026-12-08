@@ -109,16 +109,28 @@ class AiRunServiceTest {
     }
 
     private static class StubChunks implements CourseChunkLookup {
+        boolean expired = false;
+
         /** 模拟：课程 20 下存在块 1,2,3。 */
         @Override
         public boolean allBelongToCourse(Collection<Long> chunkIds, long course) {
             return course == COURSE && chunkIds.stream().allMatch(id -> id >= 1 && id <= 3);
+        }
+
+        @Override
+        public boolean allUsableBelongToCourse(Collection<Long> chunkIds, long course) {
+            return !expired && allBelongToCourse(chunkIds, course);
         }
     }
 
     private static AiRunService service(InMemoryRuns runs, InMemoryDrafts drafts, StubIdentity identity,
                                         StubQa qa) {
         return new AiRunService(runs, drafts, new StubChunks(), identity, qa, CLOCK);
+    }
+
+    private static AiRunService service(InMemoryRuns runs, InMemoryDrafts drafts, StubIdentity identity,
+                                        StubQa qa, StubChunks chunks) {
+        return new AiRunService(runs, drafts, chunks, identity, qa, CLOCK);
     }
 
     @Test
@@ -201,6 +213,19 @@ class AiRunServiceTest {
         assertThatThrownBy(() -> service.submitDraft(new SubmitDraftCommand(runId, STUDENT.userId(), "x",
                 List.of(1L), List.of(1L), true))).isInstanceOf(BusinessRuleException.class);
         assertThat(runs.findById(runId).orElseThrow().status()).isEqualTo(AiRunStatus.FAILED);
+    }
+
+    @Test
+    void submitDraftRejectsExpiredSource() {
+        InMemoryRuns runs = new InMemoryRuns();
+        StubChunks chunks = new StubChunks();
+        chunks.expired = true;
+        AiRunService service = service(runs, new InMemoryDrafts(), new StubIdentity(), new StubQa(), chunks);
+        long runId = service.enqueue(STUDENT, QUESTION).id();
+        service.markRunning(runId);
+
+        assertThatThrownBy(() -> service.submitDraft(new SubmitDraftCommand(runId, STUDENT.userId(), "x",
+                List.of(1L), List.of(1L), true))).isInstanceOf(BusinessRuleException.class);
     }
 
     @Test

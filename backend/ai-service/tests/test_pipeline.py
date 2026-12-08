@@ -25,9 +25,10 @@ class FakeStore(ChunkStore):
         self.upserted: list[tuple[int, int, list[Chunk]]] = []
         self.deleted: list[tuple[int, int]] = []
 
-    def upsert(self, course_id, material_id, chunks, vectors, chunk_ids=None):
+    def upsert(self, course_id, material_id, chunks, vectors, chunk_ids=None,
+               material_version=1, source_hash=None, valid_to=None):
         assert len(chunks) == len(vectors)
-        self.upserted.append((course_id, material_id, chunks))
+        self.upserted.append((course_id, material_id, chunks, material_version, source_hash, valid_to))
 
     def delete_by_material(self, course_id, material_id):
         self.deleted.append((course_id, material_id))
@@ -51,6 +52,16 @@ def test_pipeline_ingest_orders_delete_before_upsert(monkeypatch, tmp_path):
     assert result.chunk_count >= 1
     assert store.deleted == [(10, 5)]
     assert store.upserted[0][:2] == (10, 5)
+    assert store.upserted[0][3:] == (1, None, None)
+
+
+def test_pipeline_passes_material_version_to_store(monkeypatch, tmp_path):
+    _patch_parser(monkeypatch, "# 讲义\n\n数据结构知识点。")
+    store = FakeStore()
+    pipeline = IngestPipeline(FakeEmbedder(), store, str(tmp_path))
+    pipeline.ingest(5, 10, "fake.md", material_version=2, source_hash="abc123")
+    assert store.upserted[0][3] == 2
+    assert store.upserted[0][4] == "abc123"
 
 
 def test_fallback_embedder_switches_on_failure(monkeypatch):

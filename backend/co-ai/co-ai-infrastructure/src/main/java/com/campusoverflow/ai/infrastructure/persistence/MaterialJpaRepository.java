@@ -12,10 +12,11 @@ interface MaterialJpaRepository extends JpaRepository<MaterialJpaEntity, Long> {
 
     long countByCourseId(long courseId);
 
-    @Query("select m from MaterialJpaEntity m where m.courseId = :courseId and m.status in :statuses")
+    @Query("select m from MaterialJpaEntity m where m.courseId = :courseId and m.status in :statuses "
+            + "and m.validTo is null")
     List<MaterialJpaEntity> findUsable(@Param("courseId") long courseId, @Param("statuses") List<String> statuses);
 
     @Query("select m from MaterialJpaEntity m where m.courseId = :courseId and m.title = :title "
-            + "and m.status <> 'DISABLED'")
+            + "and m.status <> 'DISABLED' and m.validTo is null")
     List<MaterialJpaEntity> findActiveByTitle(@Param("courseId") long courseId, @Param("title") String title);
 }

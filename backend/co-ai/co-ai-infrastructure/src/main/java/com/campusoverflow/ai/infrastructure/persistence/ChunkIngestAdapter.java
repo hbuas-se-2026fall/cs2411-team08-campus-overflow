@@ -20,11 +20,19 @@ public class ChunkIngestAdapter implements ChunkIngestPort {
     @Override
     @Transactional
     public List<Long> replaceChunks(long materialId, long courseId, List<ChunkMeta> chunks) {
+        return replaceChunks(materialId, courseId, 1, null, chunks);
+    }
+
+    @Override
+    @Transactional
+    public List<Long> replaceChunks(long materialId, long courseId, int versionNo,
+                                    String sourceHash, List<ChunkMeta> chunks) {
         jpa.deleteByMaterialId(materialId);
         Instant now = Instant.now();
         List<ChunkJpaEntity> saved = jpa.saveAll(chunks.stream()
                 .map(c -> new ChunkJpaEntity(materialId, courseId, c.index(), c.content(), c.chapter(),
-                        c.pageNo(), c.startOffset(), c.endOffset(), c.tokenCount(), now))
+                        c.pageNo(), c.startOffset(), c.endOffset(), c.tokenCount(), now,
+                        versionNo, sourceHash, null))
                 .toList());
         return saved.stream().map(ChunkJpaEntity::getId).toList();
     }

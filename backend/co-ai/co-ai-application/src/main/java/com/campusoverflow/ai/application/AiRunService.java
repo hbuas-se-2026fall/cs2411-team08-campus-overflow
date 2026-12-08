@@ -112,8 +112,8 @@ public class AiRunService {
             throw new BusinessRuleException("AI-4009", "缺少授权证据块");
         }
         // 双层引用校验：证据块与引用块都必须归属本任务课程；引用 ⊆ 证据集
-        if (!chunkLookup.allBelongToCourse(evidence, run.courseId())
-                || !chunkLookup.allBelongToCourse(citations, run.courseId())
+        if (!chunkLookup.allUsableBelongToCourse(evidence, run.courseId())
+                || !chunkLookup.allUsableBelongToCourse(citations, run.courseId())
                 || !evidence.containsAll(citations)) {
             throw new BusinessRuleException("AI-4009", "引用不在授权证据集内");
         }

@@ -11,4 +11,15 @@ public interface AiInferenceClient {
 
     /** 触发资料解析入库（B09 联调补齐：上传后派发 Python 解析分块嵌入，结果经内部回调回写状态）。 */
     void dispatchIngest(long materialId, long courseId, String storagePath);
+
+    /** B10-1：派发入库时带上资料版本与来源哈希。 */
+    default void dispatchIngest(long materialId, long courseId, String storagePath,
+                                int versionNo, String sourceHash) {
+        dispatchIngest(materialId, courseId, storagePath);
+    }
+
+    /** B10-1：资料失效/删除时清理对应 Qdrant 向量。 */
+    default void disposeIngest(long materialId, long courseId) {
+        // 默认无操作：测试桩与未接入 Python 的环境不因清理失败而阻塞状态机
+    }
 }

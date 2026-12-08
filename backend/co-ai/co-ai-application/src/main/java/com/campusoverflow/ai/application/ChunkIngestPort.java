@@ -7,4 +7,10 @@ public interface ChunkIngestPort {
 
     /** 删除资料旧块并写入新块（原子的版本切换），返回与 chunks 顺序一致的自增块 ID。 */
     List<Long> replaceChunks(long materialId, long courseId, List<ChunkMeta> chunks);
+
+    /** B10-1：登记块时带上资料版本与来源哈希；默认委托旧方法，兼容已有测试桩。 */
+    default List<Long> replaceChunks(long materialId, long courseId, int versionNo,
+                                     String sourceHash, List<ChunkMeta> chunks) {
+        return replaceChunks(materialId, courseId, chunks);
+    }
 }

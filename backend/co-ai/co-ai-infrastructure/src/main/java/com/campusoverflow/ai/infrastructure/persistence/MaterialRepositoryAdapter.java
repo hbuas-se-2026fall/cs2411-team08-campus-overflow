@@ -24,7 +24,9 @@ public class MaterialRepositoryAdapter implements MaterialRepository {
         MaterialJpaEntity saved = jpa.saveAndFlush(MaterialJpaEntity.from(material));
         return Material.reconstitute(saved.getId(), saved.getCourseId(), saved.getTitle(),
                 saved.getContentType(), saved.getStoragePath(), saved.getUploaderId(),
-                MaterialStatus.valueOf(saved.getStatus()), saved.getCreatedAt());
+                saved.getVersionNo(), saved.getSourceHash(), saved.getReplacesId(),
+                MaterialStatus.valueOf(saved.getStatus()), saved.getValidFrom(), saved.getValidTo(),
+                saved.getCreatedAt());
     }
 
     @Override

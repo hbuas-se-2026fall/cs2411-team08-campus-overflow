@@ -10,4 +10,12 @@ public interface CourseChunkLookup {
 
     /** 给定的块 ID 是否全部存在且属于该课程。 */
     boolean allBelongToCourse(Collection<Long> chunkIds, long courseId);
+
+    /**
+     * B10-1：给定的块 ID 是否全部存在、属于该课程，且来源版本未失效、状态可用。
+     * 默认委托给旧方法，兼容已有测试桩；基础设施实现会追加 valid_to / material 状态过滤。
+     */
+    default boolean allUsableBelongToCourse(Collection<Long> chunkIds, long courseId) {
+        return allBelongToCourse(chunkIds, courseId);
+    }
 }

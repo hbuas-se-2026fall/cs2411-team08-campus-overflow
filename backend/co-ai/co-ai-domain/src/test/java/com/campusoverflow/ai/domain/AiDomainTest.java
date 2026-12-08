@@ -144,4 +144,29 @@ class AiDomainTest {
         assertThat(MaterialStatus.READY.isUsableAsSource()).isTrue();
         assertThat(MaterialStatus.DISABLED.isUsableAsSource()).isFalse();
     }
+
+    @Test
+    void materialVersionAndSourcePolicy() {
+        Material first = Material.upload(1, 10, "讲义", "md", "/p1", 100, 1, "h1", 0, NOW);
+        assertThat(first.versionNo()).isEqualTo(1);
+        assertThat(first.isUsable()).isFalse();
+
+        Material second = first.newVersion(2, "/p2", "h2", NOW);
+        assertThat(second.versionNo()).isEqualTo(2);
+        assertThat(second.replacesId()).isEqualTo(1L);
+
+        SourceUsagePolicy policy = new DefaultSourceUsagePolicy();
+        assertThatThrownBy(() -> policy.assertAllowed(SourceUsagePolicy.Usage.NEW_ANSWER, first))
+                .isInstanceOf(BusinessRuleException.class);
+
+        first.startProcessing();
+        first.markReady();
+        assertThat(policy.getClass()).isNotNull();
+        policy.assertAllowed(SourceUsagePolicy.Usage.NEW_ANSWER, first);
+
+        first.disable(NOW);
+        assertThat(first.validTo()).isEqualTo(NOW);
+        assertThatThrownBy(() -> policy.assertAllowed(SourceUsagePolicy.Usage.NEW_ANSWER, first))
+                .isInstanceOf(BusinessRuleException.class);
+    }
 }
