@@ -15,7 +15,9 @@ import com.campusoverflow.shared.domain.ForbiddenException;
 import com.campusoverflow.shared.domain.NotFoundException;
 import com.campusoverflow.shared.security.Actor;
 import java.time.Clock;
+import java.time.Instant;
 import java.util.List;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,16 +35,35 @@ public class AiRunService {
     private final IdentityApi identity;
     private final QaQueryApi qa;
     private final Clock clock;
+    private final ReviewTaskEnqueuer enqueuer;
 
+    /** 兼容旧调用（测试桩）：不接审核队列，B09 行为保持不变。 */
     public AiRunService(AiRunRepository runs, AnswerDraftRepository drafts, CourseChunkLookup chunkLookup,
                         IdentityApi identity, QaQueryApi qa, Clock clock) {
+        this(runs, drafts, chunkLookup, identity, qa, clock, NO_OP_ENQUEUER);
+    }
+
+    @Autowired
+    public AiRunService(AiRunRepository runs, AnswerDraftRepository drafts, CourseChunkLookup chunkLookup,
+                        IdentityApi identity, QaQueryApi qa, Clock clock, ReviewTaskEnqueuer enqueuer) {
         this.runs = runs;
         this.drafts = drafts;
         this.chunkLookup = chunkLookup;
         this.identity = identity;
         this.qa = qa;
         this.clock = clock;
+        this.enqueuer = enqueuer;
     }
+
+    private static final ReviewTaskEnqueuer NO_OP_ENQUEUER = new ReviewTaskEnqueuer() {
+        @Override
+        public void enqueueDraft(long draftId, long courseId, long questionId, long runId, Instant now) {
+        }
+
+        @Override
+        public void enqueueInsufficientEvidence(long courseId, long questionId, long runId, Instant now) {
+        }
+    };
 
     /** 学生发起 AI 生成：校验成员资格与问题，按幂等键查重，落 QUEUED 任务。 */
     @Transactional
@@ -119,10 +140,12 @@ public class AiRunService {
         }
 
         String evidenceVersion = "q" + question.version();
-        drafts.save(AnswerDraft.pending(0, run.id(), run.questionId(), cmd.content(),
+        AnswerDraft saved = drafts.save(AnswerDraft.pending(0, run.id(), run.questionId(), cmd.content(),
                 toJsonArray(citations), evidenceVersion, clock.instant()));
         run.succeed();
         runs.save(run);
+        // B10-2：草稿与审核任务同事务落地，杜绝「有草稿无任务」
+        enqueuer.enqueueDraft(saved.id(), run.courseId(), run.questionId(), run.id(), clock.instant());
     }
 
     /** Python 判定证据不足：结构化拒答终态，不落草稿。 */
@@ -131,6 +154,8 @@ public class AiRunService {
         AiRun run = requireRun(runId);
         run.insufficientEvidence();
         runs.save(run);
+        // B10-2：结构化拒答也进教师队列，便于补充资料
+        enqueuer.enqueueInsufficientEvidence(run.courseId(), run.questionId(), run.id(), clock.instant());
     }
 
     /** Python 推理失败：FAILED 终态。 */

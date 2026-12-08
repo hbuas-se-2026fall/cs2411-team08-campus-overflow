@@ -55,8 +55,11 @@ public class AnswerDraftJpaEntity {
     }
 
     public static AnswerDraftJpaEntity from(AnswerDraft draft) {
-        return new AnswerDraftJpaEntity(draft.runId(), draft.questionId(), draft.content(), draft.citationsJson(),
-                draft.evidenceVersion(), draft.status(), draft.createdAt());
+        AnswerDraftJpaEntity entity = new AnswerDraftJpaEntity(draft.runId(), draft.questionId(), draft.content(),
+                draft.citationsJson(), draft.evidenceVersion(), draft.status(), draft.createdAt());
+        // B10-2：审核推进 APPROVED/REJECTED 时必须带 id，否则状态回写会撞 uk_ai_draft_run
+        entity.id = draft.id() > 0 ? draft.id() : null;
+        return entity;
     }
 
     public AnswerDraft toDomain() {

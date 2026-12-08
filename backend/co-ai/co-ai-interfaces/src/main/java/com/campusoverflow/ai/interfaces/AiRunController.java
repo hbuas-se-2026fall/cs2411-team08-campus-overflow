@@ -3,17 +3,20 @@ package com.campusoverflow.ai.interfaces;
 import com.campusoverflow.ai.application.AiInferenceClient;
 import com.campusoverflow.ai.application.AiRunService;
 import com.campusoverflow.ai.application.AiRunView;
+import com.campusoverflow.ai.application.ReviewTaskService;
 import com.campusoverflow.qa.api.QaQueryApi;
 import com.campusoverflow.shared.security.Actor;
 import com.campusoverflow.shared.domain.NotFoundException;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -27,11 +30,14 @@ public class AiRunController {
     private final AiRunService runs;
     private final AiInferenceClient inference;
     private final QaQueryApi qa;
+    private final ReviewTaskService reviews;
 
-    public AiRunController(AiRunService runs, AiInferenceClient inference, QaQueryApi qa) {
+    public AiRunController(AiRunService runs, AiInferenceClient inference, QaQueryApi qa,
+                           ReviewTaskService reviews) {
         this.runs = runs;
         this.inference = inference;
         this.qa = qa;
+        this.reviews = reviews;
     }
 
     @Operation(summary = "发起 AI 生成（课程成员；同问题版本幂等）")
@@ -60,9 +66,15 @@ public class AiRunController {
         return runs.get(actor, id);
     }
 
-    @Operation(summary = "对 AI 草稿反馈（B10 审核队列实现，本批预留）")
+    @Operation(summary = "对已发布的 AI 辅助回答反馈（生成 AI_FEEDBACK 审核任务，不直接改分）")
     @PostMapping("/api/v1/ai-runs/{id}/feedback")
-    public ResponseEntity<Void> feedback(@Parameter(hidden = true) Actor actor, @PathVariable long id) {
-        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
+    public ResponseEntity<Map<String, Long>> feedback(@Parameter(hidden = true) Actor actor,
+                                                      @PathVariable long id,
+                                                      @RequestBody FeedbackRequest req) {
+        long taskId = reviews.feedback(actor, id, req.comment());
+        return ResponseEntity.status(HttpStatus.ACCEPTED).body(Map.of("taskId", taskId));
+    }
+
+    public record FeedbackRequest(String comment) {
     }
 }

@@ -7,5 +7,7 @@ public interface AnswerDraftRepository {
 
     AnswerDraft save(AnswerDraft draft);
 
+    Optional<AnswerDraft> findById(long id);
+
     Optional<AnswerDraft> findByRunId(long runId);
 }

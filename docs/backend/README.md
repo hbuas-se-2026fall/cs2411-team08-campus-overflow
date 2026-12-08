@@ -27,9 +27,10 @@
 | [B08-Python骨架与RAG知识库.md](B08-Python骨架与RAG知识库.md) | B08 | 2026-12-02 | Python ai-service 骨架 + co-ai 六模块、资料入库（MarkItDown 分块/阿里 embedding/Qdrant）、Spring AI MCP 版本定案、分层反转架构 | `4b4cd0e` |
 | [B09-RAG召回生成.md](B09-RAG召回生成.md) | B09 | 2026-12-03 | AI 任务终审闭环（enqueue 幂等/STALE/双层引用校验）、MCP 4 工具（3 只读+唯一写入口）、langgraph agent（DeepSeek 证据判断/生成/拒答）、草稿不进学生结果不发奖励、ai_chunk 写入链路打通 | `84a244e` |
 | [B09-1-端到端联调修复.md](B09-1-端到端联调修复.md) | B09-1 | 2026-12-03 | 两服务真实联调暴露 10 项缺陷修复：MCP 端点令牌保护、camelCase 契约、入库自动派发、HTTP/1.1 强制、updated_at 空值、批量删除防冲突、实体 save 丢 id、status 列扩长、DashScope 分批、异常日志 | `17f5fff` |
-| [B10-1-资料版本与来源失效闭环.md](B10-1-资料版本与来源失效闭环.md) | B10-1 | 2026-12-07 | 资料版本/来源哈希/失效时间入 MySQL 与 Qdrant payload；新版本处理中旧版本有效、发布时原子失效；停用/删除清 Qdrant 向量；SourceUsagePolicy 外发许可；终审与 load_chunk 过滤失效来源 | 待提交 |
+| [B10-1-资料版本与来源失效闭环.md](B10-1-资料版本与来源失效闭环.md) | B10-1 | 2026-12-07 | 资料版本/来源哈希/失效时间入 MySQL 与 Qdrant payload；新版本处理中旧版本有效、发布时原子失效；停用/删除清 Qdrant 向量；SourceUsagePolicy 外发许可；终审与 load_chunk 过滤失效来源 | `4650875` / `8badd03` |
+| [B10-2-教师审核队列与草稿发布.md](B10-2-教师审核队列与草稿发布.md) | B10-2 | 2026-12-08 | 审核队列三表 + ReviewTask 乐观锁；草稿/拒答终态同事务入队；通过时发布 `AI_ASSISTED` 正式回答（审核教师署名）+ 修订留痕 + Outbox 通知；feedback 501 桩换真实入口；实机闭环验证通过 | 待提交 |
 
-> B01–B03 三批合并在同一个提交 `fa278b5`（分支 `feature/user-login`）中；B04-1 单独提交于 `feat/backend-b04-qa-core`（`c79fbc1`）；B04-2 同分支后续提交 `4012abe`。B05-1 提交于 `f7e8c48`、B05-2 提交于 `69643a8`（均在分支 `feat/backend-b05-reputation-ledger`）；B06 提交于 `36354cf`（分支 `feat/backend-b06-bounty-budget`）；B08 提交于 `4b4cd0e`（分支 `feat/backend-b08-rag-knowledge-base`）；B09 提交于 `84a244e`、B09-1 提交于 `17f5fff`（分支 `feat/backend-b09-rag-generation`）。B07 仍在工作区、尚未提交。
+> B01–B03 三批合并在同一个提交 `fa278b5`（分支 `feature/user-login`）中；B04-1 单独提交于 `feat/backend-b04-qa-core`（`c79fbc1`）；B04-2 同分支后续提交 `4012abe`。B05-1 提交于 `f7e8c48`、B05-2 提交于 `69643a8`（均在分支 `feat/backend-b05-reputation-ledger`）；B06 提交于 `36354cf`（分支 `feat/backend-b06-bounty-budget`）；B08 提交于 `4b4cd0e`（分支 `feat/backend-b08-rag-knowledge-base`）；B09 提交于 `84a244e`、B09-1 提交于 `17f5fff`（分支 `feat/backend-b09-rag-generation`）；B10-1 提交于 `4650875`、其实机修复提交于 `8badd03`（分支 `feat/backend-b10-ai-governance`）。B07 仍在工作区、尚未提交；B10-2 待提交。
 
 ## 全局约束（所有批次共同遵守）
 
@@ -41,8 +42,8 @@
 
 ## 当前进度
 
-- 已完成：B01–B03（P0 身份/课程平台能力）、B04-1（co-qa 的 S2 全部 30 处 TODO）、B04-2（问答治理增强）、B05-1（S3 全部 71 处 TODO 清零）、B05-2（撤销冲正与积分分账，**B05 整批收口**）、B06（悬赏与课程预算）、B07（搜索可见性/推荐反馈/通知补全/课程排行榜）、B08（Python ai-service 骨架 + co-ai + 资料入库）、**B09（RAG 召回生成：MCP 4 工具 + langgraph agent + Java 终审；草稿不进学生结果、不发奖励）**、**B09-1（端到端联调修复 ×10，全链路验证通过：上传→入库→发起→检索→生成→终审→PENDING 草稿；SUCCEEDED/INSUFFICIENT_EVIDENCE/幂等 409 均实测）**、**B10-1（资料版本与来源失效闭环：版本/哈希/失效时间、Qdrant 清理、SourceUsagePolicy、终审与 load_chunk 过滤失效来源）**。
-- 基线状态：`TODO(S2)` / `TODO(S3)` 在 `backend/` 内已全部清零，`mvn -B test` 全 **32 模块** SUCCESS（含 co-ai 六模块）；`pytest` **16 例**全绿（B10-1 新增版本透传测试 1 例）。
+- 已完成：B01–B03（P0 身份/课程平台能力）、B04-1（co-qa 的 S2 全部 30 处 TODO）、B04-2（问答治理增强）、B05-1（S3 全部 71 处 TODO 清零）、B05-2（撤销冲正与积分分账，**B05 整批收口**）、B06（悬赏与课程预算）、B07（搜索可见性/推荐反馈/通知补全/课程排行榜）、B08（Python ai-service 骨架 + co-ai + 资料入库）、**B09（RAG 召回生成：MCP 4 工具 + langgraph agent + Java 终审；草稿不进学生结果、不发奖励）**、**B09-1（端到端联调修复 ×10，全链路验证通过：上传→入库→发起→检索→生成→终审→PENDING 草稿；SUCCEEDED/INSUFFICIENT_EVIDENCE/幂等 409 均实测）**、**B10-1（资料版本与来源失效闭环：版本/哈希/失效时间、Qdrant 清理、SourceUsagePolicy、终审与 load_chunk 过滤失效来源）**、**B10-2（教师审核队列与草稿发布：ReviewTask 乐观锁、AI_ASSISTED 正式回答、修订留痕、幂等通知、学生可见；实机闭环验证通过）**。
+- 基线状态：`TODO(S2)` / `TODO(S3)` 在 `backend/` 内已全部清零，`mvn -B test` 全 **32 模块** SUCCESS（含 co-ai 六模块与 ArchUnit）；`pytest` **17 例**全绿。
 - 覆盖率门禁：`co-identity-domain` / `co-qa-domain` / `co-reputation-domain` / **`co-discovery-domain`（B07 起设 0.70，首次判定即通过）** 均 `domain.coverage.minimum=0.70`；`co-reputation-domain` 实测 92.54%。
 - 账本形态：`rep_ledger` 单表只追加，用 `ReputationReason.Currency` 区分声誉/积分；`reverses_event_id` 记录冲正关联；FF-8 对账只统计 REPUTATION 币种。课程预算走 `rep_course_budget` + `rep_budget_adjustment`；待追回走 `rep_points_recovery`；**课程贡献走 `rep_course_contribution`（B07），课程榜由该表时间窗 SUM 得出，不由全局分反推**。
 - 悬赏：`rep_bounty` 带 `source_type/source_id/command_key/disputed/open_slot`，`uk_bounty_open_question` + `uk_bounty_command` + `tryAward/tryExpire` 条件更新共同保证幂等与并发终态；`BOUNTY_AWARDED` 维持 REPUTATION 币种不变。
@@ -52,5 +53,5 @@
 - **AI 上下文（B08）**：新增 `co-ai` 六模块 + `backend/ai-service/`（Python FastAPI/langgraph）。**分层反转**：Java 业务主脑（资料/AI 任务状态机、权限、事务、终审），Python 推理子脑（RAG 推理循环）。资料入库 `ai_material`/`ai_chunk` + Qdrant `ai_chunks`（course_id 隔离）；embedding 用阿里 DashScope（fallback TF-IDF）。Spring AI MCP **1.0.0 + SSE**（Boot 3.4.5 唯一兼容组合，不动 Boot 版本）。配置统一 `.env`（已 gitignore），B09 将接 MCP Server + langgraph agent 做召回生成。
 - CI 现状：`SPRINT_MODULES` 仍停在 S2（co-shared-kernel + co-identity + co-qa 各子模块）。S3 已可纳入，但 `.github/workflows/ci.yml` 不在 `backend/` 内，需走 PR 由质量负责人推进。
 - **既有 IT 缺陷（2026-11-25 诊断，2026-12-02 B07 verify 复现一致，未修）**：`co-qa` 的 `QuestionJpaEntity.updatedAt` 为 null 撞上 `qa_question.updated_at NOT NULL`（FlowIT 两用例 409）、`co-bootstrap` 的 `PlatformFoundationsIT` 两用例未开事务调 `MANDATORY` 方法——需另开批次修复。
-- AI（B08/B09）：分层反转——Java 业务主脑（任务状态机/终审/草稿落库），Python langgraph 推理子脑；MCP 仅 4 工具（3 只读 + `submit_answer_draft` 唯一写入口）；`ai_answer_draft` 不写 `qa_answer`、学生不可见、AI 不发奖励；发布语言含 `QuestionRef.version`（STALE 判定）与 `QaQueryApi.findEndorsedAnswers`。
-- 后续：B10-2（教师审核队列与草稿发布，按方案 D2/D3：审核教师署名、`AI_ASSISTED`、草稿阶段不发奖）、B10-3（举报与来源失效复核，含 `SOURCE_INVALID` 任务与向量清理重试）。`application.yml` 的 `characterEncoding=utf8mb4` 已在本地修为 `UTF-8` 且默认 `DB_PORT=3307`，两行尚未提交；修复 IT 缺陷（PlatformFoundationsIT 缺事务 ×2）、T4/T5 新需求仍待安排。
+- AI（B10）：分层反转——Java 业务主脑（任务状态机/终审/草稿落库/审核发布），Python langgraph 推理子脑；MCP 仅 4 工具（3 只读 + `submit_answer_draft` 唯一写入口）；`ai_answer_draft` 不写 `qa_answer`、学生不可见、AI 不发奖励。B10-2 起：草稿/拒答终态生成 `ai_review_task`，教师审核通过后同事务发布 `qa_answer`（`source=AI_ASSISTED`、作者=审核教师）+ `ai_draft_revision` + `AnswerSubmittedEvent`；重复审核由 `expectedVersion` 拒绝（`AI-4017`）；学生反馈生成 `AI_FEEDBACK` 任务，不直接改分。跨上下文发布语言为 `AiAnswerPublishApi`（co-qa-api）。
+- 后续：B10-3（举报与来源失效复核，含 `SOURCE_INVALID`/`REPORT` 任务、举报合并、超时扫描、向量清理重试、驳回通知投影）。`application.yml` 的 `characterEncoding=utf8mb4` 已在本地修为 `UTF-8` 且默认 `DB_PORT=3307`，两行未纳入 B10-1 提交、仍未提交；修复 IT 缺陷（PlatformFoundationsIT 缺事务 ×2）、T4/T5 新需求仍待安排。

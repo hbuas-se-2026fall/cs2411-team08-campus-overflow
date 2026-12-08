@@ -25,6 +25,11 @@ public class AnswerDraftRepositoryAdapter implements AnswerDraftRepository {
     }
 
     @Override
+    public Optional<AnswerDraft> findById(long id) {
+        return jpa.findById(id).map(AnswerDraftJpaEntity::toDomain);
+    }
+
+    @Override
     public Optional<AnswerDraft> findByRunId(long runId) {
         return jpa.findByRunId(runId).map(AnswerDraftJpaEntity::toDomain);
     }

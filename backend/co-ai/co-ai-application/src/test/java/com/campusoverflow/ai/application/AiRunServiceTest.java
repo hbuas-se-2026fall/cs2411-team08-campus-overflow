@@ -77,6 +77,8 @@ class AiRunServiceTest {
             return stored;
         }
 
+        @Override public Optional<AnswerDraft> findById(long id) { return Optional.ofNullable(db.get(id)); }
+
         @Override public Optional<AnswerDraft> findByRunId(long runId) {
             return db.values().stream().filter(d -> d.runId() == runId).findFirst();
         }
@@ -258,5 +260,43 @@ class AiRunServiceTest {
         assertThat(service.get(STUDENT, runId).id()).isEqualTo(runId);
         assertThatThrownBy(() -> service.get(OTHER, runId)).isInstanceOf(ForbiddenException.class);
         assertThatThrownBy(() -> service.get(STUDENT, 999)).isInstanceOf(NotFoundException.class);
+    }
+
+    /** B10-2：B09 的两种终态必须在同一流程里登记审核任务。 */
+    @Test
+    void terminalStatesEnqueueReviewTasks() {
+        InMemoryRuns runs = new InMemoryRuns();
+        RecordingEnqueuer enqueuer = new RecordingEnqueuer();
+        AiRunService service = new AiRunService(runs, new InMemoryDrafts(), new StubChunks(),
+                new StubIdentity(), new StubQa(), CLOCK, enqueuer);
+        long a = service.enqueue(STUDENT, QUESTION).id();
+        service.markRunning(a);
+        service.submitDraft(new SubmitDraftCommand(a, STUDENT.userId(), "答案[1]",
+                List.of(1L), List.of(1L, 2L), true));
+        assertThat(enqueuer.drafts).isEqualTo(1);
+
+        InMemoryRuns runs2 = new InMemoryRuns();
+        AiRunService service2 = new AiRunService(runs2, new InMemoryDrafts(), new StubChunks(),
+                new StubIdentity(), new StubQa(), CLOCK, enqueuer);
+        long b = service2.enqueue(STUDENT, QUESTION).id();
+        service2.markRunning(b);
+        service2.insufficientEvidence(b);
+        assertThat(enqueuer.insufficient).isEqualTo(1);
+        assertThat(enqueuer.drafts).isEqualTo(1);
+    }
+
+    private static class RecordingEnqueuer implements ReviewTaskEnqueuer {
+        int drafts;
+        int insufficient;
+
+        @Override
+        public void enqueueDraft(long draftId, long courseId, long questionId, long runId, Instant now) {
+            drafts++;
+        }
+
+        @Override
+        public void enqueueInsufficientEvidence(long courseId, long questionId, long runId, Instant now) {
+            insufficient++;
+        }
     }
 }
