@@ -102,17 +102,18 @@ class QdrantChunkStore(ChunkStore):
         )
 
     def search(self, course_id: int, vector: list[float], limit: int) -> list[StoredChunk]:
-        from qdrant_client.models import Filter, FieldCondition, MatchValue, IsNull
+        from qdrant_client.models import Filter, FieldCondition, MatchValue, IsEmptyCondition, PayloadField
 
         # qdrant-client >=1.10 推荐 query_points（旧 client.search 已在 1.16+ 移除）
-        # B10-1：失效版本的块不参与召回
+        # B10-1：失效版本的块不参与召回。IsEmpty 同时覆盖 valid_to 缺失（B09 存量点）/ null / 空数组，
+        # 等价于“未失效”；已写入 valid_to 的点会被排除。
         response = self.client.query_points(
             collection_name=self.collection,
             query=vector,
             limit=limit,
             query_filter=Filter(must=[
                 FieldCondition(key="course_id", match=MatchValue(value=course_id)),
-                FieldCondition(key="valid_to", is_null=IsNull(True)),
+                IsEmptyCondition(is_empty=PayloadField(key="valid_to")),
             ]),
         )
         return [
