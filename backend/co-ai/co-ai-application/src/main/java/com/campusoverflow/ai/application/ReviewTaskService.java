@@ -17,6 +17,7 @@ import com.campusoverflow.ai.domain.ReviewTaskReason;
 import com.campusoverflow.ai.domain.ReviewTaskRepository;
 import com.campusoverflow.ai.domain.Report;
 import com.campusoverflow.identity.api.IdentityApi;
+import com.campusoverflow.qa.api.AiAnswerOrigin;
 import com.campusoverflow.qa.api.AiAnswerPublishApi;
 import com.campusoverflow.qa.api.AiAnswerPublishCommand;
 import com.campusoverflow.shared.domain.BusinessRuleException;
@@ -181,8 +182,13 @@ public class ReviewTaskService implements ReviewTaskEnqueuer {
 
         String revised = cmd.revisedContent() == null || cmd.revisedContent().isBlank()
                 ? draft.content() : cmd.revisedContent();
+        // B14-1：只按内容判定来源，不按动作判定——EDIT_AND_APPROVE 传回同一份正文（编辑器无改动保存）
+        // 仍是原样发布，应进「AI 参考」；只有正文真变了才是教师署名的 AI 辅助回答。
+        AiAnswerOrigin origin = sameContent(revised, draft.content())
+                ? AiAnswerOrigin.DRAFT_UNCHANGED
+                : AiAnswerOrigin.REVIEWER_EDITED;
         long publishedAnswerId = publishApi.publish(new AiAnswerPublishCommand(
-                task.questionId(), actor.userId(), revised, draft.id(), now));
+                task.questionId(), actor.userId(), revised, draft.id(), origin, now));
         draft.approve();
         drafts.save(draft);
         tasks.save(DraftRevision.record(draft.id(), actor.userId(), draft.content(), revised,
@@ -326,6 +332,22 @@ public class ReviewTaskService implements ReviewTaskEnqueuer {
         if (!actor.isAdmin() && !identity.canManageCourse(actor.userId(), courseId)) {
             throw new ForbiddenException("AI-4014", "非课程审核者，无权处理该审核任务");
         }
+    }
+
+    /**
+     * 正文是否等价：只归一化换行与行尾空白，编辑器往返（CRLF→LF、行尾空格被吞）不算教师修订。
+     * 刻意不做 Markdown 语义比较——模型正文与教师正文只要有一个可见字符不同，就算改过。
+     */
+    private static boolean sameContent(String left, String right) {
+        return normalize(left).equals(normalize(right));
+    }
+
+    private static String normalize(String text) {
+        if (text == null) {
+            return "";
+        }
+        String unified = text.replace("\r\n", "\n").replace('\r', '\n');
+        return String.join("\n", unified.lines().map(String::stripTrailing).toList()).strip();
     }
 
     /** 解析 B09 终审写入的 [1,2] 形式引用数组；不引入 JSON 库到应用层。 */
