@@ -36,7 +36,7 @@ abstract class AbstractJdbcSearchAdapter implements SearchPort {
 
     @Override
     public PageResult<SearchHit> search(SearchQuery q, SearchVisibility visibility) {
-        StringBuilder where = new StringBuilder(" WHERE d.deleted = FALSE");
+        StringBuilder where = new StringBuilder(" WHERE d.deleted = FALSE AND d.moderation_hidden = FALSE");
         MapSqlParameterSource p = new MapSqlParameterSource();
         // B07 可见性：匿名只看无课程归属内容；登录用户看公开 + 自己加入的课程；管理员不受限。
         // 条件放最前（分页前过滤），count 与取数共用同一 WHERE，保证 total 不泄露不可见行。

@@ -4,6 +4,7 @@ import com.campusoverflow.discovery.domain.search.SearchDocument;
 import com.campusoverflow.discovery.domain.search.SearchIndex;
 import com.campusoverflow.qa.api.event.AnswerAcceptedEvent;
 import com.campusoverflow.qa.api.event.AnswerSubmittedEvent;
+import com.campusoverflow.qa.api.event.ContentModerationAppliedEvent;
 import com.campusoverflow.qa.api.event.ContentDeletedEvent;
 import com.campusoverflow.qa.api.event.QuestionEditedEvent;
 import com.campusoverflow.qa.api.event.QuestionPostedEvent;
@@ -76,6 +77,19 @@ public class SearchIndexProjector {
             index.markDeleted(e.targetId());
         } else {
             index.adjustAnswerCount(e.questionId(), -1, e.occurredAt());
+        }
+    }
+
+    @EventListener
+    @Transactional
+    public void on(ContentModerationAppliedEvent e) {
+        if (!firstTime(e) || !"QUESTION".equals(e.targetType())) {
+            return;
+        }
+        if (e.hidden()) {
+            index.markModerationHidden(e.targetId(), e.occurredAt());
+        } else {
+            index.restoreModerationHidden(e.targetId(), e.occurredAt());
         }
     }
 

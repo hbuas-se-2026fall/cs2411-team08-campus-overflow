@@ -44,6 +44,18 @@ public class AnswerJpaEntity {
     @Column(name = "deleted_at")
     private Instant deletedAt;
 
+    @Column(name = "moderation_hidden", nullable = false)
+    private boolean moderationHidden;
+
+    @Column(name = "moderation_hidden_at")
+    private Instant moderationHiddenAt;
+
+    @Column(name = "moderation_hidden_by")
+    private Long moderationHiddenBy;
+
+    @Column(name = "moderation_reason", length = 64)
+    private String moderationReason;
+
     @Version
     private long version;
 
@@ -72,5 +84,13 @@ public class AnswerJpaEntity {
     public void setUpdatedAt(Instant updatedAt) { this.updatedAt = updatedAt; }
     public Instant getDeletedAt() { return deletedAt; }
     public void setDeletedAt(Instant deletedAt) { this.deletedAt = deletedAt; }
+    public boolean isModerationHidden() { return moderationHidden; }
+    public void setModerationHidden(boolean moderationHidden) { this.moderationHidden = moderationHidden; }
+    public Instant getModerationHiddenAt() { return moderationHiddenAt; }
+    public void setModerationHiddenAt(Instant moderationHiddenAt) { this.moderationHiddenAt = moderationHiddenAt; }
+    public Long getModerationHiddenBy() { return moderationHiddenBy; }
+    public void setModerationHiddenBy(Long moderationHiddenBy) { this.moderationHiddenBy = moderationHiddenBy; }
+    public String getModerationReason() { return moderationReason; }
+    public void setModerationReason(String moderationReason) { this.moderationReason = moderationReason; }
     public long getVersion() { return version; }
 }

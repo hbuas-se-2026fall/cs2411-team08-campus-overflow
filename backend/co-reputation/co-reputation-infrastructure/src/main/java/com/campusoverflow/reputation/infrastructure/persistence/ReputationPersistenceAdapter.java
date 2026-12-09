@@ -129,6 +129,13 @@ public class ReputationPersistenceAdapter
     }
 
     @Override
+    public List<LedgerEntry> findReversibleByTarget(long userId, String refType, long refId) {
+        return ledger.findReversibleByTarget(userId, refType, refId).stream()
+                .map(ReputationPersistenceAdapter::toDomain)
+                .toList();
+    }
+
+    @Override
     public boolean existsReversalOf(String originalEventId, long userId, ReputationReason reason) {
         return ledger.existsByReversesEventIdAndUserIdAndReason(originalEventId, userId, reason.name());
     }

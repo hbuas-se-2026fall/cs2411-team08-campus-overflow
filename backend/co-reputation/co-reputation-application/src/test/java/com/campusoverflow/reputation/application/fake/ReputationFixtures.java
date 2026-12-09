@@ -174,6 +174,14 @@ public final class ReputationFixtures {
         }
 
         @Override
+        public List<LedgerEntry> findReversibleByTarget(long userId, String refType, long refId) {
+            return entries.stream()
+                    .filter(e -> e.userId() == userId && Objects.equals(e.refType(), refType) && e.refId() == refId
+                            && e.delta() > 0 && !e.isReversal())
+                    .toList();
+        }
+
+        @Override
         public boolean existsReversalOf(String originalEventId, long userId, ReputationReason reason) {
             return entries.stream().anyMatch(e -> originalEventId.equals(e.reversesEventId())
                     && e.userId() == userId && e.reason() == reason);

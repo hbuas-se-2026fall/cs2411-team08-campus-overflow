@@ -105,6 +105,7 @@ public final class DiscoveryFixtures {
             public boolean accepted;
             public boolean bountyOpen;
             public boolean deleted;
+            public boolean moderationHidden;
         }
 
         @Override
@@ -170,6 +171,24 @@ public final class DiscoveryFixtures {
             Doc doc = docs.get(questionId);
             if (doc != null) {
                 doc.deleted = true;
+            }
+        }
+
+        @Override
+        public void markModerationHidden(long questionId, Instant at) {
+            actions.add("moderationHidden:" + questionId);
+            Doc doc = docs.get(questionId);
+            if (doc != null) {
+                doc.moderationHidden = true;
+            }
+        }
+
+        @Override
+        public void restoreModerationHidden(long questionId, Instant at) {
+            actions.add("moderationRestored:" + questionId);
+            Doc doc = docs.get(questionId);
+            if (doc != null) {
+                doc.moderationHidden = false;
             }
         }
 
