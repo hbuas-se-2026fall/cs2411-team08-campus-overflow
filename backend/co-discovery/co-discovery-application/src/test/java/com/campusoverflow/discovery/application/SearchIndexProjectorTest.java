@@ -8,6 +8,7 @@ import com.campusoverflow.discovery.application.fake.DiscoveryFixtures.InMemoryS
 import com.campusoverflow.qa.api.event.AnswerSubmittedEvent;
 import com.campusoverflow.qa.api.event.ContentDeletedEvent;
 import com.campusoverflow.qa.api.event.ContentModerationAppliedEvent;
+import com.campusoverflow.qa.api.event.QuestionMergedEvent;
 import com.campusoverflow.qa.api.event.QuestionPostedEvent;
 import com.campusoverflow.qa.api.event.VoteCastEvent;
 import com.campusoverflow.reputation.api.event.BountyClosedEvent;
@@ -119,5 +120,29 @@ class SearchIndexProjectorTest {
 
         assertThat(index.actions).filteredOn(action -> action.startsWith("moderationHidden")).hasSize(1);
         assertThat(index.docs.get(10L).moderationHidden).isTrue();
+    }
+
+    /** B13：源题合并后退出搜索，只删源题，目标题不受影响。 */
+    @Test
+    void questionMergedRemovesOnlySourceFromIndex() {
+        projector.on(posted());
+
+        projector.on(new QuestionMergedEvent("m1", DiscoveryFixtures.NOW, 10, 11, 2, 3, 9, 2, 1, 1, 1));
+
+        assertThat(index.docs.get(10L).deleted).isTrue();
+        assertThat(index.actions).contains("deleted:10");
+        assertThat(index.actions).doesNotContain("deleted:11");
+    }
+
+    /** B13：合并事件重复投递不会重复删索引（投影虽幂等，仍应受去重保护）。 */
+    @Test
+    void questionMergedIsProcessedOnce() {
+        projector.on(posted());
+        QuestionMergedEvent merged = new QuestionMergedEvent("m2", DiscoveryFixtures.NOW, 10, 11, 2, 3, 9, 2, 1, 1, 1);
+
+        projector.on(merged);
+        projector.on(merged);
+
+        assertThat(index.actions).filteredOn(action -> action.equals("deleted:10")).hasSize(1);
     }
 }

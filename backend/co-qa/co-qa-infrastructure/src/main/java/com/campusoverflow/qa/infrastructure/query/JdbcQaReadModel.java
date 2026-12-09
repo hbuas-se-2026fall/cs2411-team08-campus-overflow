@@ -28,7 +28,7 @@ public class JdbcQaReadModel implements QaReadModel {
 
     private static final String QUESTION_COLUMNS = """
             id, author_id, course_id, title, %s AS body, accepted_answer_id, score, answer_count, view_count,
-            created_at, updated_at, status
+            created_at, updated_at, status, merged_into
             """;
 
     private final NamedParameterJdbcTemplate jdbc;
@@ -50,10 +50,15 @@ public class JdbcQaReadModel implements QaReadModel {
         return new PageResult<>(withTags(rows), total == null ? 0 : total, page.page(), page.size());
     }
 
+    /**
+     * 详情按 ID 直读：已合并的问题虽然 deleted_at 非空，但仍可访问（用于跳转到目标题与审计），
+     * 真正删除（merged_into 为空）的仍返回空。
+     */
     @Override
     public Optional<QuestionRow> findQuestion(long questionId) {
         List<QuestionRow> rows = jdbc.query("SELECT " + QUESTION_COLUMNS.formatted("body")
-                        + " FROM qa_question WHERE id = :id AND deleted_at IS NULL AND moderation_hidden = 0",
+                        + " FROM qa_question WHERE id = :id AND moderation_hidden = 0"
+                        + " AND (deleted_at IS NULL OR merged_into IS NOT NULL)",
                 new MapSqlParameterSource("id", questionId), (rs, i) -> mapQuestion(rs, List.of()));
         return withTags(rows).stream().findFirst();
     }
@@ -126,14 +131,14 @@ public class JdbcQaReadModel implements QaReadModel {
                 });
         return rows.stream().map(r -> new QuestionRow(r.id(), r.authorId(), r.courseId(), r.title(), r.body(),
                 tags.getOrDefault(r.id(), List.of()), r.acceptedAnswerId(), r.score(), r.answerCount(),
-                r.viewCount(), r.createdAt(), r.updatedAt(), r.status())).toList();
+                r.viewCount(), r.createdAt(), r.updatedAt(), r.status(), r.mergedInto())).toList();
     }
 
     private static QuestionRow mapQuestion(ResultSet rs, List<String> tags) throws SQLException {
         return new QuestionRow(rs.getLong("id"), rs.getLong("author_id"), nullableLong(rs, "course_id"),
                 rs.getString("title"), rs.getString("body"), tags, nullableLong(rs, "accepted_answer_id"),
                 rs.getInt("score"), rs.getInt("answer_count"), rs.getInt("view_count"), instant(rs, "created_at"),
-                instant(rs, "updated_at"), rs.getString("status"));
+                instant(rs, "updated_at"), rs.getString("status"), nullableLong(rs, "merged_into"));
     }
 
     private static Long nullableLong(ResultSet rs, String column) throws SQLException {

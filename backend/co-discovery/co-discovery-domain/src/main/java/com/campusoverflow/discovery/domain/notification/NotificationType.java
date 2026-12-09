@@ -9,5 +9,6 @@ public enum NotificationType {
     MENTIONED,
     BOUNTY_AWARDED,
     BADGE_AWARDED,
-    MEMBER_REMOVED
+    MEMBER_REMOVED,
+    QUESTION_MERGED
 }

@@ -2,14 +2,18 @@ package com.campusoverflow.discovery.infrastructure.duplicate;
 
 import com.campusoverflow.discovery.application.DuplicateCandidateView;
 import com.campusoverflow.discovery.application.port.DuplicateQueryPort;
+import com.campusoverflow.discovery.application.port.DuplicateQueryPort.ProjectedQuestion;
 import com.campusoverflow.discovery.application.port.GapQueryPort;
 import com.campusoverflow.discovery.domain.duplicate.DuplicateStatus;
 import com.campusoverflow.discovery.domain.duplicate.QuestionProfile;
 import com.campusoverflow.shared.util.UtcTime;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
@@ -65,6 +69,15 @@ public class JdbcDuplicateQuery implements DuplicateQueryPort {
                         toInstant(rs.getObject("handled_at", LocalDateTime.class))));
     }
 
+    @Override
+    public Optional<ProjectedQuestion> findProjected(long questionId) {
+        List<ProjectedQuestion> rows = jdbc.query("""
+                        SELECT course_id, bounty_open FROM dis_search_doc WHERE question_id = :id
+                        """, new MapSqlParameterSource("id", questionId),
+                (rs, i) -> new ProjectedQuestion(nullableLong(rs, "course_id"), rs.getBoolean("bounty_open")));
+        return rows.stream().findFirst();
+    }
+
     private static String title(String raw) {
         return raw == null ? MISSING_TITLE : raw;
     }
@@ -78,5 +91,10 @@ public class JdbcDuplicateQuery implements DuplicateQueryPort {
 
     private static Instant toInstant(LocalDateTime value) {
         return value == null ? null : UtcTime.fromDb(value);
+    }
+
+    private static Long nullableLong(ResultSet rs, String column) throws SQLException {
+        long value = rs.getLong(column);
+        return rs.wasNull() ? null : value;
     }
 }

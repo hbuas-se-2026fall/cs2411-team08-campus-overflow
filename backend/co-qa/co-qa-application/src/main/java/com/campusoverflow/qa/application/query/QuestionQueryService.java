@@ -68,9 +68,13 @@ public class QuestionQueryService {
         List<Long> answerIds = answerRows.stream().map(AnswerRow::id).toList();
         Map<Long, UserSummary> users = identity.findUsers(collectAuthorIds(question, answerRows, commentRows));
 
+        boolean merged = question.mergedInto() != null;
         boolean actorManagesCourse = actorOrNull != null && question.courseId() != null
                 && identity.canManageCourse(actorOrNull.userId(), question.courseId());
-        PermissionsView permissions = buildPermissions(question, actorOrNull, actorManagesCourse);
+        // 已合并的问题只剩「读 + 跳转」：不再给出编辑/回答/投票等操作入口
+        PermissionsView permissions = merged
+                ? PermissionsView.NONE
+                : buildPermissions(question, actorOrNull, actorManagesCourse);
         Map<String, Integer> myVotes = actorOrNull == null ? Map.of()
                 : readModel.findMyVotes(actorOrNull.userId(), questionId, answerIds);
 
@@ -86,14 +90,14 @@ public class QuestionQueryService {
                         actorOrNull, actorManagesCourse))
                 .toList();
 
-        boolean canReview = actorManagesCourse && question.acceptedAnswerId() != null;
+        boolean canReview = !merged && actorManagesCourse && question.acceptedAnswerId() != null;
         return new QuestionDetailView(question.id(), question.title(), question.body(),
                 renderer.toSafeHtml(question.body()), question.tags(), course,
                 AuthorView.of(question.authorId(), users.get(question.authorId())),
                 question.score(), question.answerCount(), question.viewCount(), question.acceptedAnswerId(),
                 myVotes.getOrDefault(voteKey(COMMENT_TYPE_QUESTION, questionId), 0),
                 question.createdAt(), question.updatedAt(), permissions, questionComments, answers,
-                question.status(), canReview, actorManagesCourse);
+                question.status(), canReview, !merged && actorManagesCourse, question.mergedInto());
     }
 
     public List<TagView> popularTags(int limit) {

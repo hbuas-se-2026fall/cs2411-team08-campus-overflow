@@ -75,6 +75,9 @@ public class QuestionJpaEntity {
     @Column(name = "moderation_reason", length = 64)
     private String moderationReason;
 
+    @Column(name = "merged_into")
+    private Long mergedInto;
+
     @Version
     private long version;
 
@@ -116,5 +119,7 @@ public class QuestionJpaEntity {
     public void setModerationHiddenBy(Long moderationHiddenBy) { this.moderationHiddenBy = moderationHiddenBy; }
     public String getModerationReason() { return moderationReason; }
     public void setModerationReason(String moderationReason) { this.moderationReason = moderationReason; }
+    public Long getMergedInto() { return mergedInto; }
+    public void setMergedInto(Long mergedInto) { this.mergedInto = mergedInto; }
     public long getVersion() { return version; }
 }

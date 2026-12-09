@@ -29,6 +29,11 @@ public class QuestionRepositoryAdapter implements QuestionRepository {
     }
 
     @Override
+    public Optional<Question> findByIdForUpdate(long id) {
+        return jpa.findByIdForUpdate(id).map(QuestionRepositoryAdapter::toDomain);
+    }
+
+    @Override
     public Question save(Question q) {
         QuestionJpaEntity e = q.id() == null
                 ? new QuestionJpaEntity(q.authorId(), q.courseId(), q.createdAt())
@@ -45,6 +50,9 @@ public class QuestionRepositoryAdapter implements QuestionRepository {
         e.setModerationHiddenAt(q.moderationHiddenAt());
         e.setModerationHiddenBy(q.moderationHiddenBy() == 0 ? null : q.moderationHiddenBy());
         e.setModerationReason(q.moderationReason());
+        if (q.mergedInto() != null) {
+            e.setMergedInto(q.mergedInto());
+        }
         QuestionJpaEntity saved = jpa.save(e);
         if (q.id() == null) {
             q.assignId(saved.getId());
@@ -69,6 +77,6 @@ public class QuestionRepositoryAdapter implements QuestionRepository {
                 e.getScore(), e.getAnswerCount(), e.getViewCount(), e.getCreatedAt(), e.getUpdatedAt(),
                 e.getDeletedAt(), e.isModerationHidden(), e.getModerationHiddenAt(),
                 e.getModerationHiddenBy() == null ? 0 : e.getModerationHiddenBy(), e.getModerationReason(),
-                e.getVersion());
+                e.getMergedInto(), e.getVersion());
     }
 }

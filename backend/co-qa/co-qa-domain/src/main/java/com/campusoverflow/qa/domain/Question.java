@@ -38,19 +38,22 @@ public class Question {
     private Instant moderationHiddenAt;
     private long moderationHiddenBy;
     private String moderationReason;
+    /** 合并后的目标问题。非空即代表本题已被合并（同时 deletedAt 非空），只用于跳转与审计。 */
+    private Long mergedInto;
     private final long version;
 
     private Question(Long id, long authorId, Long courseId, Title title, MarkdownBody body, Tags tags,
                      Long acceptedAnswerId, QuestionStatus status, int score, int answerCount, int viewCount,
                      Instant createdAt, Instant updatedAt, Instant deletedAt, long version) {
         this(id, authorId, courseId, title, body, tags, acceptedAnswerId, status, score, answerCount, viewCount,
-                createdAt, updatedAt, deletedAt, false, null, 0, null, version);
+                createdAt, updatedAt, deletedAt, false, null, 0, null, null, version);
     }
 
     private Question(Long id, long authorId, Long courseId, Title title, MarkdownBody body, Tags tags,
                      Long acceptedAnswerId, QuestionStatus status, int score, int answerCount, int viewCount,
                      Instant createdAt, Instant updatedAt, Instant deletedAt, boolean moderationHidden,
-                     Instant moderationHiddenAt, long moderationHiddenBy, String moderationReason, long version) {
+                     Instant moderationHiddenAt, long moderationHiddenBy, String moderationReason, Long mergedInto,
+                     long version) {
         this.id = id;
         this.authorId = authorId;
         this.courseId = courseId;
@@ -69,6 +72,7 @@ public class Question {
         this.moderationHiddenAt = moderationHiddenAt;
         this.moderationHiddenBy = moderationHiddenBy;
         this.moderationReason = moderationReason;
+        this.mergedInto = mergedInto;
         this.version = version;
     }
 
@@ -102,9 +106,21 @@ public class Question {
                                         int answerCount, int viewCount, Instant createdAt, Instant updatedAt,
                                         Instant deletedAt, boolean moderationHidden, Instant moderationHiddenAt,
                                         long moderationHiddenBy, String moderationReason, long version) {
+        return reconstitute(id, authorId, courseId, title, body, tags, acceptedAnswerId, status, score,
+                answerCount, viewCount, createdAt, updatedAt, deletedAt, moderationHidden, moderationHiddenAt,
+                moderationHiddenBy, moderationReason, null, version);
+    }
+
+    /** 持久化重建：额外还原合并标记（qa_question.merged_into）。 */
+    public static Question reconstitute(Long id, long authorId, Long courseId, Title title, MarkdownBody body,
+                                        Tags tags, Long acceptedAnswerId, QuestionStatus status, int score,
+                                        int answerCount, int viewCount, Instant createdAt, Instant updatedAt,
+                                        Instant deletedAt, boolean moderationHidden, Instant moderationHiddenAt,
+                                        long moderationHiddenBy, String moderationReason, Long mergedInto,
+                                        long version) {
         return new Question(id, authorId, courseId, title, body, tags, acceptedAnswerId, status, score,
                 answerCount, viewCount, createdAt, updatedAt, deletedAt, moderationHidden, moderationHiddenAt,
-                moderationHiddenBy, moderationReason, version);
+                moderationHiddenBy, moderationReason, mergedInto, version);
     }
 
     public void edit(Actor actor, boolean actorManagesCourse, Title newTitle, MarkdownBody newBody, Tags newTags,
@@ -171,6 +187,20 @@ public class Question {
                 throw new BusinessRuleException("QA-1012", "问题已有回答，提问者不能删除，请联系课程教师处理");
             }
         }
+        this.deletedAt = now;
+        this.updatedAt = now;
+        this.status = QuestionStatus.DELETED;
+    }
+
+    /**
+     * 合并标记：源问题对用户「消失」（软删 + DELETED），但保留 merged_into 供详情页跳转与审计追溯。
+     * <p>合并不可逆：已合并到别的问题时拒绝改嫁（QA-1039）。
+     */
+    public void markMerged(long targetQuestionId, Instant now) {
+        if (this.mergedInto != null) {
+            throw new ConflictException("QA-1039", "该问题已合并到其他问题，合并不可逆");
+        }
+        this.mergedInto = targetQuestionId;
         this.deletedAt = now;
         this.updatedAt = now;
         this.status = QuestionStatus.DELETED;
@@ -257,6 +287,7 @@ public class Question {
     public MarkdownBody body() { return body; }
     public Tags tags() { return tags; }
     public Long acceptedAnswerId() { return acceptedAnswerId; }
+    public Long mergedInto() { return mergedInto; }
     public QuestionStatus status() { return status; }
     public int score() { return score; }
     public int answerCount() { return answerCount; }

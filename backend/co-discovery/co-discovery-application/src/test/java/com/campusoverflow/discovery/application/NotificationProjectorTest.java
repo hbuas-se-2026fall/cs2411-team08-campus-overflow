@@ -10,6 +10,7 @@ import com.campusoverflow.discovery.domain.notification.Notification;
 import com.campusoverflow.discovery.domain.notification.NotificationType;
 import com.campusoverflow.qa.api.event.AnswerAcceptedEvent;
 import com.campusoverflow.qa.api.event.CommentPostedEvent;
+import com.campusoverflow.qa.api.event.QuestionMergedEvent;
 import com.campusoverflow.reputation.api.event.BadgeAwardedEvent;
 import com.campusoverflow.shared.security.Role;
 import org.junit.jupiter.api.Test;
@@ -93,5 +94,20 @@ class NotificationProjectorTest {
         assertThat(notifications.items.get(0).recipientId()).isEqualTo(3);
         assertThat(notifications.items.get(0).title()).isEqualTo("你已被移出课程 数据结构");
         assertThat(notifications.items.get(0).link()).isEqualTo("/courses/7");
+    }
+
+    /** B13：只通知源题作者，且跳转目标是保留的问题。 */
+    @Test
+    void questionMergedNotifiesSourceAuthorOnlyOnce() {
+        QuestionMergedEvent event = new QuestionMergedEvent("mg1", DiscoveryFixtures.NOW, 10, 11, 2, 3, 9, 2, 1, 1, 1);
+
+        projector.on(event);
+        projector.on(event);
+
+        assertThat(notifications.items).hasSize(1);
+        assertThat(notifications.items.get(0).type()).isEqualTo(NotificationType.QUESTION_MERGED);
+        assertThat(notifications.items.get(0).recipientId()).isEqualTo(2);
+        assertThat(notifications.items.get(0).title()).contains("#11");
+        assertThat(notifications.items.get(0).link()).isEqualTo("/questions/11");
     }
 }
