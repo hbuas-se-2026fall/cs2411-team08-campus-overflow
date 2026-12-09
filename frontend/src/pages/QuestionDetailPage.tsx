@@ -197,7 +197,8 @@ function Detail({ questionId }: { questionId: number }) {
     {human.length === 0 && <p className="muted">暂无非 AI 参考回答。</p>}
     {human.slice(0, answerLimit).map(renderAnswer)}
     {human.length > answerLimit && <button onClick={() => setAnswerLimit((limit) => limit + 20)}>显示更多回答</button>}
-    {ai.length > 0 && <section><h2>AI 参考</h2>{ai.map(renderAnswer)}</section>}
+    <section className="panel"><h2>AI 参考</h2>{ai.length > 0 ? ai.map(renderAnswer) : <p className="muted">当前问题没有可展示的 AI 参考。AI 任务创建和状态查询接口尚未提供。</p>}</section>
+    <RelatedQuestions questionId={q.id} />
     {me && <section className="answer-form">
       <h3>{editingId ? '编辑回答' : '写回答'}</h3>
       {editingId && <p className="muted">修改正文后，已有认证可能需要重新审核。</p>}
@@ -227,6 +228,24 @@ function Detail({ questionId }: { questionId: number }) {
       }}>确认提交</button></div>
     </div></div>}
   </article></div>;
+}
+
+function RelatedQuestions({ questionId }: { questionId: number }) {
+  const [items, setItems] = useState<Awaited<ReturnType<typeof api.related>>>([]);
+  useEffect(() => {
+    let active = true;
+    void api.related(questionId).then((result) => {
+      if (active) setItems(result);
+    }).catch(() => undefined);
+    return () => { active = false; };
+  }, [questionId]);
+  if (items.length === 0) return null;
+  return <section className="panel"><h2>相关问题</h2><ul className="plain">
+    {items.map((item) => <li key={item.id}>
+      <Link to={`/questions/${item.id}`}>{item.title}</Link>
+      <span className="muted"> · {item.answerCount} 个回答{item.accepted ? ' · 已采纳' : ''}</span>
+    </li>)}
+  </ul></section>;
 }
 
 function formatRemaining(milliseconds: number) {

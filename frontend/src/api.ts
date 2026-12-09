@@ -1,5 +1,5 @@
 import type {
-  Bounty, Course, CourseMember, CourseRole, LeaderboardEntry, Me, Notification, Page, QuestionDetail,
+  AdminUser, Bounty, Course, CourseBudget, CourseMaterial, CourseMember, CourseRole, LeaderboardEntry, Me, Notification, Page, QuestionDetail,
   QuestionSummary, ReputationLedgerEntry, ReputationProfile, SearchResult, UserProfile,
 } from './types';
 
@@ -157,7 +157,21 @@ export const api = {
   bounty: (questionId: number, points: number, days: number) =>
     request<{ id: number }>('POST', `/v1/questions/${questionId}/bounty`, { points, days }),
 
-  notifications: () => get<Page<Notification>>('/v1/notifications'),
+  notifications: (page = 1, size = 20) => get<Page<Notification>>(`/v1/notifications?page=${page}&size=${size}`),
   unreadCount: () => get<{ count: number }>('/v1/notifications/unread-count'),
+  readNotification: (notificationId: number) => request<void>('POST', `/v1/notifications/${notificationId}/read`),
   readAll: () => request<{ updated: number }>('POST', '/v1/notifications/read-all', {}),
+
+  adminUsers: (verified: boolean, page = 1, size = 20) =>
+    get<Page<AdminUser>>(`/v1/admin/users?verified=${verified}&page=${page}&size=${size}`),
+  createStaff: (body: { username: string; displayName: string; email: string; password: string; role: 'TA' | 'TEACHER'; college?: string }) =>
+    request<{ id: number }>('POST', '/v1/admin/users', body),
+  verifyUser: (userId: number) => request<void>('POST', `/v1/admin/users/${userId}/verify`),
+  courseMaterials: (courseId: number, page = 1, size = 20) =>
+    get<Page<CourseMaterial>>(`/v1/courses/${courseId}/materials?page=${page}&size=${size}`),
+  publishMaterial: (materialId: number) => request<void>('POST', `/v1/materials/${materialId}/publish`),
+  disableMaterial: (materialId: number) => request<void>('POST', `/v1/materials/${materialId}/disable`),
+  courseBudget: (courseId: number) => get<CourseBudget>(`/v1/courses/${courseId}/points-budget`),
+  adjustCourseBudget: (courseId: number, delta: number, reason: string, commandId: string) =>
+    request<{ courseId: number }>('POST', `/v1/admin/courses/${courseId}/budget-adjustments`, { delta, reason, commandId }),
 };

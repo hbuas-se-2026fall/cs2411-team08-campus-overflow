@@ -13,7 +13,7 @@ export type CourseRole = 'STUDENT' | 'TA' | 'TEACHER';
 
 export interface Course {
   id: number; code: string; name: string; term: string; teacherId: number;
-  teacherName: string; myRole: CourseRole | null;
+  teacherName: string; myRole: CourseRole | null; status?: 'OPEN' | 'ARCHIVED';
 }
 
 export interface CourseMember { userId: number; displayName: string; role: CourseRole }
@@ -43,7 +43,10 @@ export interface QuestionDetail {
 
 export interface SearchResult extends QuestionSummary { bountyOpen: boolean }
 export interface LeaderboardEntry { rank: number; userId: number; displayName: string; verified: boolean; score: number }
-export interface Notification { id: number; type: string; title: string; link: string; read: boolean; createdAt: string }
+export interface Notification { id: number; type: string; title: string; link: string; read: boolean; accessible: boolean; createdAt: string }
+export interface AdminUser { id: number; maskedUsername: string; displayName: string; role: Role; verified: boolean; college?: string; className?: string; createdAt: string }
+export interface CourseMaterial { id: number; courseId: number; title: string; contentType: string; status: string; uploaderId: number; createdAt: string }
+export interface CourseBudget { courseId: number; courseName: string; availablePoints: number; frozenPoints: number; totalPoints: number; recentAdjustments: { id: number; delta: number; source: string; operatorId: number; reason: string; createdAt: string }[] }
 export interface ReputationProfile {
   userId: number; displayName: string; reputation: number; availablePoints?: number; frozenPoints?: number;
   badges: { code: string; name: string; description: string; awardedAt: string }[];
