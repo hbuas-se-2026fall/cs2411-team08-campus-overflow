@@ -59,6 +59,7 @@ public class Answer {
         return new Answer(null, question.id(), reviewerId, body, AnswerSource.AI_ASSISTED, 0, null,
                 now, now, null, 0);
     }
+    }
 
     /** 旧调用点兼容：历史数据一律视为人工回答。 */
     public static Answer reconstitute(Long id, long questionId, long authorId, MarkdownBody body, int score,
