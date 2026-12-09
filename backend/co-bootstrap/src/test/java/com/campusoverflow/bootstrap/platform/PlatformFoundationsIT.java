@@ -97,8 +97,10 @@ class PlatformFoundationsIT {
 
     @Test
     void 异步任务同键去重且失败后退避() {
-        boolean first = tasks.schedule("TEST_TASK", "biz:1", "{\"n\":1}", now, now);
-        boolean duplicate = tasks.schedule("TEST_TASK", "biz:1", "{\"n\":2}", now, now);
+        boolean first = Boolean.TRUE.equals(tx.execute(status ->
+                tasks.schedule("TEST_TASK", "biz:1", "{\"n\":1}", now, now)));
+        boolean duplicate = Boolean.TRUE.equals(tx.execute(status ->
+                tasks.schedule("TEST_TASK", "biz:1", "{\"n\":2}", now, now)));
 
         assertThat(first).isTrue();
         assertThat(duplicate).isFalse();
@@ -123,7 +125,7 @@ class PlatformFoundationsIT {
 
     @Test
     void 处理成功记录终态() {
-        tasks.schedule("TEST_TASK", "biz:ok", null, now, now);
+        tx.executeWithoutResult(status -> tasks.schedule("TEST_TASK", "biz:ok", null, now, now));
         tasks.succeed("TEST_TASK", "biz:ok", now);
 
         assertThat(queryString("SELECT status FROM co_async_task WHERE task_type='TEST_TASK' AND biz_key='biz:ok'"))

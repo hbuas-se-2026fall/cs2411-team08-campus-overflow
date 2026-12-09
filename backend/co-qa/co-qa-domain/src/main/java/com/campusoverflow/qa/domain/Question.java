@@ -58,7 +58,7 @@ public class Question {
 
     public static Question post(long authorId, Long courseId, Title title, MarkdownBody body, Tags tags, Instant now) {
         return new Question(null, authorId, courseId, title, body, tags, null, QuestionStatus.OPEN,
-                0, 0, 0, now, null, null, 0);
+                0, 0, 0, now, now, null, 0);
     }
 
     /** 旧调用点兼容：状态由软删除与采纳引用推导，不必让调用方感知新增字段。 */
