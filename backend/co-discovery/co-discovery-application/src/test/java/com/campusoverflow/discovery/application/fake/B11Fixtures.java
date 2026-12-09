@@ -1,0 +1,141 @@
+package com.campusoverflow.discovery.application.fake;
+
+import com.campusoverflow.discovery.application.DuplicateCandidateView;
+import com.campusoverflow.discovery.application.port.DuplicateQueryPort;
+import com.campusoverflow.discovery.domain.duplicate.DuplicateCandidate;
+import com.campusoverflow.discovery.domain.duplicate.DuplicateCandidateRepository;
+import com.campusoverflow.discovery.domain.duplicate.DuplicateStatus;
+import com.campusoverflow.discovery.domain.duplicate.QuestionProfile;
+import com.campusoverflow.discovery.domain.weekly.WeeklyReport;
+import com.campusoverflow.discovery.domain.weekly.WeeklyReportRepository;
+import com.campusoverflow.qa.api.QaActivityApi;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+/** B11-2 / B11-3 用例的手写测试替身。 */
+public final class B11Fixtures {
+
+    public static final Instant NOW = Instant.parse("2026-12-09T08:00:00Z");
+
+    private B11Fixtures() {
+    }
+
+    /** 内存周报仓储：模拟 (course, week) 唯一 + 不覆盖已存在快照。 */
+    public static class InMemoryWeeklyReports implements WeeklyReportRepository {
+        public final Map<String, WeeklyReport> store = new LinkedHashMap<>();
+        public int writes;
+
+        @Override
+        public Optional<WeeklyReport> find(long courseId, LocalDate weekStart) {
+            return Optional.ofNullable(store.get(key(courseId, weekStart)));
+        }
+
+        @Override
+        public WeeklyReport saveIfAbsent(WeeklyReport report) {
+            String key = key(report.courseId(), report.window().start());
+            WeeklyReport existing = store.get(key);
+            if (existing != null) {
+                return existing;
+            }
+            writes++;
+            WeeklyReport saved = report.assignId(store.size() + 1L);
+            store.put(key, saved);
+            return saved;
+        }
+
+        private static String key(long courseId, LocalDate weekStart) {
+            return courseId + "@" + weekStart;
+        }
+    }
+
+    /** 桩：记录调用并按预设返回问答活动。 */
+    public static class StubActivity implements QaActivityApi {
+        public final List<String> calls = new ArrayList<>();
+        public CourseActivity next = new CourseActivity(0, 0, 0, 0, List.of());
+
+        public StubActivity returning(long newQuestions, long newAnswers, long acceptedAnswers,
+                                      long unresolved, TagCount... tags) {
+            this.next = new CourseActivity(newQuestions, newAnswers, acceptedAnswers, unresolved, List.of(tags));
+            return this;
+        }
+
+        @Override
+        public CourseActivity activity(long courseId, Instant from, Instant to) {
+            calls.add(courseId + "@" + from + ".." + to);
+            return next;
+        }
+    }
+
+    public static QaActivityApi.TagCount tag(String tag, long count) {
+        return new QaActivityApi.TagCount(tag, count);
+    }
+
+    /** 内存重复候选仓储：按 ID 递增，模拟 (course, pair) 查询。 */
+    public static class InMemoryDuplicates implements DuplicateCandidateRepository {
+        public final Map<Long, DuplicateCandidate> store = new LinkedHashMap<>();
+        private long sequence;
+
+        @Override
+        public Optional<DuplicateCandidate> find(long courseId, long sourceQuestionId, long targetQuestionId) {
+            return store.values().stream()
+                    .filter(item -> item.courseId() == courseId)
+                    .filter(item -> item.sourceQuestionId() == sourceQuestionId)
+                    .filter(item -> item.targetQuestionId() == targetQuestionId)
+                    .findFirst();
+        }
+
+        @Override
+        public Optional<DuplicateCandidate> findById(long id) {
+            return Optional.ofNullable(store.get(id));
+        }
+
+        @Override
+        public DuplicateCandidate save(DuplicateCandidate candidate) {
+            DuplicateCandidate saved = candidate.id() == null ? candidate.assignId(++sequence) : candidate;
+            store.put(saved.id(), saved);
+            return saved;
+        }
+
+        public DuplicateStatus statusOf(long id) {
+            DuplicateCandidate candidate = store.get(id);
+            return candidate == null ? null : candidate.status();
+        }
+    }
+
+    /** 桩：候选扫描输入与列表输出。 */
+    public static class StubDuplicateQuery implements DuplicateQueryPort {
+        public final List<QuestionProfile> profiles = new ArrayList<>();
+        public final List<DuplicateCandidateView> views = new ArrayList<>();
+        public Instant queriedSince;
+        public DuplicateStatus lastStatus;
+        public int lastLimit;
+
+        public StubDuplicateQuery profile(long questionId, String title, String... tags) {
+            profiles.add(new QuestionProfile(questionId, title, List.of(tags), 0, false, NOW));
+            return this;
+        }
+
+        public StubDuplicateQuery view(DuplicateCandidateView view) {
+            views.add(view);
+            return this;
+        }
+
+        @Override
+        public List<QuestionProfile> loadProfiles(long courseId, Instant since) {
+            queriedSince = since;
+            return profiles.stream().filter(profile -> !profile.lastActivityAt().isBefore(since)).toList();
+        }
+
+        @Override
+        public List<DuplicateCandidateView> loadCandidates(long courseId, DuplicateStatus status, int limit) {
+            lastStatus = status;
+            lastLimit = limit;
+            return views.stream().filter(view -> view.status().equals(status.name())).limit(limit).toList();
+        }
+    }
+}
