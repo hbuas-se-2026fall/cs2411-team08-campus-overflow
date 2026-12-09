@@ -46,15 +46,18 @@ export function NotificationsPage() {
     {error && <ErrorState message={error} onRetry={busy ? undefined : () => void load()} />}
     {loading ? <LoadingState label="正在加载通知" /> : items.length === 0 ? (!error && <EmptyState title="暂时没有通知" />) : <>
       <ul className="plain notification-list">{items.map((item) => {
-        const canOpen = /^\/(?:questions|users)\/\d+(?:#[\w-]+)?$/.test(item.link);
+        const courseLink = /^\/courses\/\d+$/.test(item.link);
+        const target = courseLink ? `${item.link}/questions` : item.link;
+        const supported = courseLink || /^\/(?:questions|users)\/\d+(?:#[\w-]+)?$/.test(item.link);
+        const canOpen = item.accessible && supported;
         return <li key={item.id} className={`notification-item${item.read ? ' is-read' : ' is-unread'}`}>
           <div className="notification-main">
             <div className="notification-meta"><span className="tag">{typeLabels[item.type] ?? item.type}</span>
               <span className={item.read ? 'muted' : 'notification-unread'}>{item.read ? '已读' : '未读'}</span>
               <time className="muted" dateTime={item.createdAt}>{new Date(item.createdAt).toLocaleString('zh-CN')}</time>
             </div>
-            {canOpen ? <Link className="notification-title" to={item.link}>{item.title}</Link> : <strong className="notification-title">{item.title}</strong>}
-            {!canOpen && <span className="muted">关联内容已不可用，或你已失去访问权限。</span>}
+            {canOpen ? <Link className="notification-title" to={target}>{item.title}</Link> : <strong className="notification-title">{item.title}</strong>}
+            {!canOpen && <span className="muted">{item.accessible ? '此通知暂无可打开的页面。' : '关联内容已不可用，或你已失去访问权限。'}</span>}
           </div>
           {!item.read && <button disabled={busy} onClick={() => void markRead(item.id)}>标记已读</button>}
         </li>;

@@ -43,7 +43,7 @@ export interface QuestionDetail {
 
 export interface SearchResult extends QuestionSummary { bountyOpen: boolean }
 export interface LeaderboardEntry { rank: number; userId: number; displayName: string; verified: boolean; score: number }
-export interface Notification { id: number; type: string; title: string; link: string; read: boolean; createdAt: string }
+export interface Notification { id: number; type: string; title: string; link: string; read: boolean; accessible: boolean; createdAt: string }
 export interface AdminUser { id: number; maskedUsername: string; displayName: string; role: Role; verified: boolean; college?: string; className?: string; createdAt: string }
 export interface CourseMaterial { id: number; courseId: number; title: string; contentType: string; status: string; uploaderId: number; createdAt: string }
 export interface CourseBudget { courseId: number; courseName: string; availablePoints: number; frozenPoints: number; totalPoints: number; recentAdjustments: { id: number; delta: number; source: string; operatorId: number; reason: string; createdAt: string }[] }

@@ -57,6 +57,22 @@ export function AdminPage() {
       {courses.length === 0 ? !courseError && <p className="muted">暂无课程。</p> : <div className="table-wrap"><table className="board"><thead><tr><th>课程</th><th>学期</th><th>教师</th><th>状态</th><th>成员</th><th>额度可用 / 冻结 / 总额</th><th>操作</th></tr></thead><tbody>
         {courses.map((course) => { const budget = budgets[course.id]; return <tr key={course.id}><td>{course.code} · {course.name}</td><td>{course.term}</td><td>{course.teacherName}</td><td>{course.status === 'ARCHIVED' ? '已归档' : '开放'}</td><td><Link to={`/courses/${course.id}/members`}>查看成员</Link></td><td>{budget ? `${budget.availablePoints} / ${budget.frozenPoints} / ${budget.totalPoints}` : '额度不可用'}</td><td><button disabled={!budget} onClick={() => setAdjustCourse(course)}>调整额度</button></td></tr>; })}
       </tbody></table></div>}
+      {courses.map((course) => {
+        const budget = budgets[course.id];
+        if (!budget) return null;
+        return <details key={course.id}>
+          <summary>{course.name} · 额度变更记录</summary>
+          {budget.recentAdjustments.length === 0 ? <p className="muted">暂无额度变更记录。</p> :
+            <div className="table-wrap"><table className="board">
+              <thead><tr><th>时间</th><th>变更额度</th><th>操作者 ID</th><th>原因</th></tr></thead>
+              <tbody>{budget.recentAdjustments.map((entry) => <tr key={entry.id}>
+                <td>{new Date(entry.createdAt).toLocaleString('zh-CN')}</td>
+                <td>{entry.delta > 0 ? `+${entry.delta}` : entry.delta}</td>
+                <td>{entry.operatorId}</td><td>{entry.reason}</td>
+              </tr>)}</tbody>
+            </table></div>}
+        </details>;
+      })}
     </section>
     <div className="toolbar" role="group" aria-label="User verification filter">
       <button className={!verified ? 'active-vote' : ''} onClick={() => { setVerified(false); setPage(1); }}>未认证</button>
