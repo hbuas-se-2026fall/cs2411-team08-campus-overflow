@@ -45,4 +45,31 @@ class AnswerTest {
         assertThatThrownBy(() -> a.softDelete(stranger, false, false, QuestionTest.NOW))
                 .isInstanceOf(ForbiddenException.class);
     }
+
+    @Test
+    void publishAiAssistedUsesReviewerAsAuthorAndMarksSource() {
+        Question q = QuestionTest.persistedQuestion();
+        Answer a = Answer.publishAiAssisted(q, teacher.userId(),
+                MarkdownBody.ofAnswer("教师审核后的 AI 辅助回答正文"), QuestionTest.NOW);
+
+        assertThat(a.authorId()).isEqualTo(teacher.userId());
+        assertThat(a.source()).isEqualTo(AnswerSource.AI_ASSISTED);
+        assertThat(a.questionId()).isEqualTo(q.id());
+        assertThat(a.score()).isZero();
+        assertThat(a.endorsedBy()).isNull();
+        assertThat(a.isDeleted()).isFalse();
+        assertThat(a.createdAt()).isEqualTo(QuestionTest.NOW);
+        assertThat(a.updatedAt()).isEqualTo(QuestionTest.NOW);
+        assertThat(a.version()).isZero();
+        assertThat(a.id()).isNull();
+    }
+
+    @Test
+    void publishAiAssistedStillRequiresOpenQuestion() {
+        Question q = QuestionTest.persistedQuestion();
+        q.close(teacher, true);
+        assertThatThrownBy(() -> Answer.publishAiAssisted(q, teacher.userId(),
+                MarkdownBody.ofAnswer("正文"), QuestionTest.NOW))
+                .isInstanceOf(BusinessRuleException.class);
+    }
 }

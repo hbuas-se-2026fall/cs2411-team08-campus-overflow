@@ -5,7 +5,7 @@ spring:
   profiles:
     default: dev
   datasource:
-    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:campus_overflow}?useUnicode=true&characterEncoding=utf8mb4&connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&rewriteBatchedStatements=true
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3307}/${DB_NAME:campus_overflow}?useUnicode=true&characterEncoding=UTF-8&connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&rewriteBatchedStatements=true
     username: ${DB_USER:campus}
     password: ${DB_PASSWORD:campus_dev_pwd}
     hikari:
@@ -48,6 +48,9 @@ spring:
         type: SYNC
         sse-endpoint: /sse
         sse-message-endpoint: /mcp/message
+    inference:
+      # Python 推理子脑（ai-service）的 REST 地址；容器部署时由 compose 注入
+      base-url: ${AI_SERVICE_BASE_URL:http://localhost:8000}
 
 server:
   port: ${SERVER_PORT:8080}

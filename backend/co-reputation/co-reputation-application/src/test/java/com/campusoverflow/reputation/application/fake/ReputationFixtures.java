@@ -3,6 +3,7 @@ package com.campusoverflow.reputation.application.fake;
 import com.campusoverflow.identity.api.CourseSummary;
 import com.campusoverflow.identity.api.IdentityApi;
 import com.campusoverflow.identity.api.UserSummary;
+import com.campusoverflow.qa.api.AnswerRef;
 import com.campusoverflow.qa.api.QaQueryApi;
 import com.campusoverflow.qa.api.QuestionRef;
 import com.campusoverflow.reputation.application.LeaderboardPeriod;
@@ -377,13 +378,18 @@ public final class ReputationFixtures {
         private final Map<Long, QuestionRef> questions = new HashMap<>();
 
         public StubQa question(long id, long authorId, Long courseId, Long acceptedAnswerId, boolean deleted) {
-            questions.put(id, new QuestionRef(id, authorId, courseId, "问题" + id, acceptedAnswerId, deleted));
+            questions.put(id, new QuestionRef(id, authorId, courseId, "问题" + id, acceptedAnswerId, deleted, 1L));
             return this;
         }
 
         @Override
         public Optional<QuestionRef> findQuestion(long questionId) {
             return Optional.ofNullable(questions.get(questionId));
+        }
+
+        @Override
+        public java.util.List<AnswerRef> findEndorsedAnswers(long questionId) {
+            return java.util.List.of();
         }
     }
 

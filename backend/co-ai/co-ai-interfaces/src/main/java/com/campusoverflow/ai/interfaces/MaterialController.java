@@ -1,5 +1,6 @@
 package com.campusoverflow.ai.interfaces;
 
+import com.campusoverflow.ai.application.AiInferenceClient;
 import com.campusoverflow.ai.application.MaterialService;
 import com.campusoverflow.ai.application.MaterialView;
 import com.campusoverflow.shared.page.PageRequest;
@@ -25,9 +26,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class MaterialController {
 
     private final MaterialService materials;
+    private final AiInferenceClient inference;
 
-    public MaterialController(MaterialService materials) {
+    public MaterialController(MaterialService materials, AiInferenceClient inference) {
         this.materials = materials;
+        this.inference = inference;
     }
 
     @Operation(summary = "注册资料版本（元数据；二进制另行走受控存储）")
@@ -35,7 +38,15 @@ public class MaterialController {
     public ResponseEntity<Map<String, Long>> upload(@Parameter(hidden = true) Actor actor,
                                                      @PathVariable long courseId,
                                                      @RequestBody UploadRequest req) {
-        MaterialView view = materials.upload(actor, courseId, req.title(), req.contentType(), req.storagePath());
+        MaterialView view = materials.upload(actor, courseId, req.title(), req.contentType(), req.storagePath(),
+                req.sourceHash());
+        // 事务已提交后异步派发 Python 解析入库（B09 联调补齐）；派发失败置 FAILED 并原样抛出
+        try {
+            inference.dispatchIngest(view.id(), courseId, req.storagePath(), view.versionNo(), view.sourceHash());
+        } catch (RuntimeException e) {
+            materials.markFailed(view.id());
+            throw e;
+        }
         return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("id", view.id()));
     }
 
@@ -54,6 +65,22 @@ public class MaterialController {
         return materials.get(actor, id);
     }
 
+    @Operation(summary = "为资料创建新版本（教师/管理员；旧版本在处理期间继续有效）")
+    @PostMapping("/api/v1/materials/{id}/versions")
+    public ResponseEntity<Map<String, Long>> createVersion(@Parameter(hidden = true) Actor actor,
+                                                           @PathVariable long id,
+                                                           @RequestBody VersionRequest req) {
+        MaterialView view = materials.createVersion(actor, id, req.contentType(), req.storagePath(), req.sourceHash());
+        try {
+            inference.dispatchIngest(view.id(), view.courseId(), req.storagePath(),
+                    view.versionNo(), view.sourceHash());
+        } catch (RuntimeException e) {
+            materials.markFailed(view.id());
+            throw e;
+        }
+        return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("id", view.id()));
+    }
+
     @Operation(summary = "发布资料（教师/管理员）")
     @PostMapping("/api/v1/materials/{id}/publish")
     public void publish(@Parameter(hidden = true) Actor actor, @PathVariable long id) {
@@ -66,6 +93,15 @@ public class MaterialController {
         materials.disable(actor, id);
     }
 
-    public record UploadRequest(@NotBlank String title, @NotBlank String contentType, @NotBlank String storagePath) {
+    public record UploadRequest(@NotBlank String title, @NotBlank String contentType,
+                                @NotBlank String storagePath, String sourceHash) {
+
+        /** 兼容旧调用：无来源哈希。 */
+        public UploadRequest(String title, String contentType, String storagePath) {
+            this(title, contentType, storagePath, null);
+        }
+    }
+
+    public record VersionRequest(@NotBlank String contentType, @NotBlank String storagePath, String sourceHash) {
     }
 }

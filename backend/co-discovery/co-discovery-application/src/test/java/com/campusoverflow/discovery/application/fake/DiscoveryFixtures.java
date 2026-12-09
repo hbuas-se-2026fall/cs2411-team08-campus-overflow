@@ -11,6 +11,7 @@ import com.campusoverflow.discovery.domain.search.SearchVisibility;
 import com.campusoverflow.identity.api.CourseSummary;
 import com.campusoverflow.identity.api.IdentityApi;
 import com.campusoverflow.identity.api.UserSummary;
+import com.campusoverflow.qa.api.AnswerRef;
 import com.campusoverflow.qa.api.QaQueryApi;
 import com.campusoverflow.qa.api.QuestionRef;
 import com.campusoverflow.shared.event.ProcessedEventStore;
@@ -277,13 +278,18 @@ public final class DiscoveryFixtures {
         private final Map<Long, QuestionRef> questions = new HashMap<>();
 
         public StubQa question(long id, Long courseId, boolean deleted) {
-            questions.put(id, new QuestionRef(id, 99L, courseId, "问题" + id, null, deleted));
+            questions.put(id, new QuestionRef(id, 99L, courseId, "问题" + id, null, deleted, 1L));
             return this;
         }
 
         @Override
         public Optional<QuestionRef> findQuestion(long questionId) {
             return Optional.ofNullable(questions.get(questionId));
+        }
+
+        @Override
+        public java.util.List<AnswerRef> findEndorsedAnswers(long questionId) {
+            return java.util.List.of();
         }
     }
 

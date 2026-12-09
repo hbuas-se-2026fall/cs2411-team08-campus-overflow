@@ -44,7 +44,20 @@ public class Answer {
     public static Answer submit(Question question, long authorId, MarkdownBody body, Instant now) {
         Objects.requireNonNull(question, "question 不能为空");
         question.ensureOpenForAnswers();
+        // updated_at 非空约束：提交即视为最后更新（B09 联调修复，qa_answer.updated_at 为 NOT NULL）
         return new Answer(null, question.id(), authorId, body, AnswerSource.HUMAN, 0, null, now, now, null, 0);
+    }
+
+    /**
+     * B10-2：教师审核通过的 AI 辅助回答。作者为审核教师（承担内容责任），
+     * source=AI_ASSISTED；草稿原文与修订内容由 co-ai 的 ai_draft_revision 单独留痕。
+     * 不改动 {@link #submit} 的既有行为，也不在草稿阶段产生任何奖励。
+     */
+    public static Answer publishAiAssisted(Question question, long reviewerId, MarkdownBody body, Instant now) {
+        Objects.requireNonNull(question, "question 不能为空");
+        question.ensureOpenForAnswers();
+        return new Answer(null, question.id(), reviewerId, body, AnswerSource.AI_ASSISTED, 0, null,
+                now, now, null, 0);
     }
 
     /** 旧调用点兼容：历史数据一律视为人工回答。 */

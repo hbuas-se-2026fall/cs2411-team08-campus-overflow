@@ -64,8 +64,9 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf
                         .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
                         .csrfTokenRequestHandler(new SpaCsrfTokenRequestHandler())
-                        // 内部接口由 InternalAuthFilter 用令牌保护，不走浏览器 CSRF 流程
-                        .ignoringRequestMatchers("/api/internal/**"))
+                        // 内部接口由 InternalAuthFilter 用令牌保护，不走浏览器 CSRF 流程；
+                        // MCP POST 消息端点同理（调用方是持令牌的 ai-service，B09）
+                        .ignoringRequestMatchers("/api/internal/**", "/mcp/message"))
                 .addFilterAfter(new CsrfCookieFilter(), BasicAuthenticationFilter.class)
                 .addFilterBefore(new InternalAuthFilter(internalToken, objectMapper), CsrfFilter.class)
                 .securityContext(sc -> sc.securityContextRepository(contextRepository))
@@ -80,8 +81,8 @@ public class SecurityConfig {
                                 "/api/v1/search/**", "/api/v1/leaderboard", "/api/v1/users/*/reputation",
                                 "/api/v1/courses", "/api/v1/courses/*/members").permitAll()
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
-                        // 内部接口的令牌校验由 InternalAuthFilter 完成（匿名调用会被它拒绝）
-                        .requestMatchers("/api/internal/**").permitAll()
+                        // 内部接口与 MCP 端点的令牌校验由 InternalAuthFilter 完成（匿名调用会被它拒绝）
+                        .requestMatchers("/api/internal/**", "/sse", "/mcp/message/**").permitAll()
                         .requestMatchers("/actuator/health/**", "/actuator/info", "/actuator/prometheus").permitAll()
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         .requestMatchers("/error").permitAll()
