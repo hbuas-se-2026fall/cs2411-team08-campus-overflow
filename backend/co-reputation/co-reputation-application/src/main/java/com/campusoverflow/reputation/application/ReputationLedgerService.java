@@ -79,10 +79,17 @@ public class ReputationLedgerService {
     @Transactional(propagation = Propagation.MANDATORY)
     public boolean reverse(long userId, String reversalEventId, ReputationReason reason, String refType, long refId) {
         LedgerEntry original = ledger.findReversible(userId, reason, refType, refId).orElse(null);
-        if (original == null || ledger.existsReversalOf(original.eventId(), userId, reason)) {
+        return original == null ? false : reverseOriginal(userId, reversalEventId, original);
+    }
+
+    /** 冲正指定的原流水，供内容治理一次冲正多笔奖励使用。 */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public boolean reverseOriginal(long userId, String reversalEventId, LedgerEntry original) {
+        if (ledger.existsReversalOf(original.eventId(), userId, original.reason())) {
             return false;
         }
-        return record(userId, reversalEventId, reason, ReputationRulebook.reversalDelta(original.delta()),
-                refType, refId, original.eventId());
+        return record(userId, reversalEventId, original.reason(),
+                ReputationRulebook.reversalDelta(original.delta()), original.refType(), original.refId(),
+                original.eventId());
     }
 }

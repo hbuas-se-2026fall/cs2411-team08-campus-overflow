@@ -20,6 +20,10 @@ public interface SearchIndex {
 
     void markDeleted(long questionId);
 
+    void markModerationHidden(long questionId, Instant at);
+
+    void restoreModerationHidden(long questionId, Instant at);
+
     List<String> findTags(long questionId);
 
     /** 与给定标签至少共享一个标签的候选问题（排除自身与已删除）。 */

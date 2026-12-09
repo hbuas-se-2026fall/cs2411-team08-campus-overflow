@@ -7,6 +7,7 @@ import com.campusoverflow.discovery.application.fake.DiscoveryFixtures.InMemoryP
 import com.campusoverflow.discovery.application.fake.DiscoveryFixtures.InMemorySearchIndex;
 import com.campusoverflow.qa.api.event.AnswerSubmittedEvent;
 import com.campusoverflow.qa.api.event.ContentDeletedEvent;
+import com.campusoverflow.qa.api.event.ContentModerationAppliedEvent;
 import com.campusoverflow.qa.api.event.QuestionPostedEvent;
 import com.campusoverflow.qa.api.event.VoteCastEvent;
 import com.campusoverflow.reputation.api.event.BountyClosedEvent;
@@ -68,5 +69,55 @@ class SearchIndexProjectorTest {
 
         projector.on(new BountyClosedEvent("bc", DiscoveryFixtures.NOW, 1, 10, 9, 50));
         assertThat(index.docs.get(10L).bountyOpen).isFalse();
+    }
+
+    @Test
+    void moderationHideAndRestoreToggleQuestionSearchVisibility() {
+        projector.on(posted());
+        ContentModerationAppliedEvent hide = new ContentModerationAppliedEvent("mh1", DiscoveryFixtures.NOW,
+                "QUESTION", 10, 10, 1, "HIDE", true, 3, 9);
+
+        projector.on(hide);
+        assertThat(index.docs.get(10L).moderationHidden).isTrue();
+        assertThat(index.docs.get(10L).deleted).isFalse();
+
+        projector.on(new ContentModerationAppliedEvent("mh2", DiscoveryFixtures.NOW,
+                "QUESTION", 10, 10, 1, "RESTORE", false, 3, 9));
+        assertThat(index.docs.get(10L).moderationHidden).isFalse();
+    }
+
+    @Test
+    void answerModerationDoesNotDeleteQuestionDocument() {
+        projector.on(posted());
+        projector.on(new ContentModerationAppliedEvent("ma1", DiscoveryFixtures.NOW,
+                "ANSWER", 50, 10, 2, "HIDE", true, 3, 9));
+
+        assertThat(index.docs.get(10L).deleted).isFalse();
+        assertThat(index.docs.get(10L).moderationHidden).isFalse();
+        assertThat(index.actions).doesNotContain("deleted:10");
+    }
+
+    /** 投影里还没有该问题时，治理事件应被安全忽略（Outbox 至少一次投递允许事件先于建索引到达）。 */
+    @Test
+    void moderationOnMissingDocumentIsIgnored() {
+        projector.on(new ContentModerationAppliedEvent("mm1", DiscoveryFixtures.NOW,
+                "QUESTION", 999, 999, 1, "HIDE", true, 3, 9));
+
+        assertThat(index.docs).doesNotContainKey(999L);
+        assertThat(index.docs).isEmpty();
+    }
+
+    /** 同一治理结果事件重复投递只生效一次（ProcessedEventStore 去重）。 */
+    @Test
+    void duplicateModerationEventIsAppliedOnce() {
+        projector.on(posted());
+        ContentModerationAppliedEvent hide = new ContentModerationAppliedEvent("mm2", DiscoveryFixtures.NOW,
+                "QUESTION", 10, 10, 1, "HIDE", true, 3, 9);
+
+        projector.on(hide);
+        projector.on(hide);
+
+        assertThat(index.actions).filteredOn(action -> action.startsWith("moderationHidden")).hasSize(1);
+        assertThat(index.docs.get(10L).moderationHidden).isTrue();
     }
 }

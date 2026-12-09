@@ -43,6 +43,16 @@ public interface LedgerJpaRepository extends JpaRepository<LedgerJpaEntity, Long
     }
 
     @Query("""
+            select l from LedgerJpaEntity l
+            where l.userId = :userId and l.refType = :refType and l.refId = :refId
+              and l.delta > 0 and l.reversesEventId is null
+            order by l.id asc
+            """)
+    List<LedgerJpaEntity> findReversibleByTarget(@Param("userId") long userId,
+                                                 @Param("refType") String refType,
+                                                 @Param("refId") long refId);
+
+    @Query("""
             select coalesce(sum(l.delta), 0) from LedgerJpaEntity l
             where l.userId = :userId and l.delta > 0 and l.reason in :reasons and l.createdAt >= :since
             """)

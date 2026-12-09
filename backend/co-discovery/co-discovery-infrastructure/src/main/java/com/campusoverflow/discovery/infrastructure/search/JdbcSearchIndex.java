@@ -79,6 +79,24 @@ public class JdbcSearchIndex implements SearchIndex {
     }
 
     @Override
+    public void markModerationHidden(long questionId, Instant at) {
+        jdbc.update("""
+                UPDATE dis_search_doc SET moderation_hidden = TRUE,
+                       last_activity_at = GREATEST(last_activity_at, :at)
+                WHERE question_id = :id
+                """, new MapSqlParameterSource().addValue("id", questionId).addValue("at", UtcTime.toDb(at)));
+    }
+
+    @Override
+    public void restoreModerationHidden(long questionId, Instant at) {
+        jdbc.update("""
+                UPDATE dis_search_doc SET moderation_hidden = FALSE,
+                       last_activity_at = GREATEST(last_activity_at, :at)
+                WHERE question_id = :id
+                """, new MapSqlParameterSource().addValue("id", questionId).addValue("at", UtcTime.toDb(at)));
+    }
+
+    @Override
     public List<String> findTags(long questionId) {
         return jdbc.queryForList("SELECT tag FROM dis_question_tag WHERE question_id = :id ORDER BY tag",
                 new MapSqlParameterSource("id", questionId), String.class);
@@ -91,6 +109,7 @@ public class JdbcSearchIndex implements SearchIndex {
                                COUNT(*) AS shared
                         FROM dis_question_tag t JOIN dis_search_doc d ON d.question_id = t.question_id
                         WHERE t.tag IN (:tags) AND t.question_id <> :id AND d.deleted = FALSE
+                          AND d.moderation_hidden = FALSE
                         GROUP BY d.question_id, d.title, d.tag_count, d.score, d.answer_count, d.accepted
                         ORDER BY shared DESC, d.score DESC
                         LIMIT :limit

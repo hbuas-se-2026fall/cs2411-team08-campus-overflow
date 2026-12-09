@@ -34,11 +34,23 @@ public class Question {
     private final Instant createdAt;
     private Instant updatedAt;
     private Instant deletedAt;
+    private boolean moderationHidden;
+    private Instant moderationHiddenAt;
+    private long moderationHiddenBy;
+    private String moderationReason;
     private final long version;
 
     private Question(Long id, long authorId, Long courseId, Title title, MarkdownBody body, Tags tags,
                      Long acceptedAnswerId, QuestionStatus status, int score, int answerCount, int viewCount,
                      Instant createdAt, Instant updatedAt, Instant deletedAt, long version) {
+        this(id, authorId, courseId, title, body, tags, acceptedAnswerId, status, score, answerCount, viewCount,
+                createdAt, updatedAt, deletedAt, false, null, 0, null, version);
+    }
+
+    private Question(Long id, long authorId, Long courseId, Title title, MarkdownBody body, Tags tags,
+                     Long acceptedAnswerId, QuestionStatus status, int score, int answerCount, int viewCount,
+                     Instant createdAt, Instant updatedAt, Instant deletedAt, boolean moderationHidden,
+                     Instant moderationHiddenAt, long moderationHiddenBy, String moderationReason, long version) {
         this.id = id;
         this.authorId = authorId;
         this.courseId = courseId;
@@ -53,6 +65,10 @@ public class Question {
         this.createdAt = createdAt;
         this.updatedAt = updatedAt;
         this.deletedAt = deletedAt;
+        this.moderationHidden = moderationHidden;
+        this.moderationHiddenAt = moderationHiddenAt;
+        this.moderationHiddenBy = moderationHiddenBy;
+        this.moderationReason = moderationReason;
         this.version = version;
     }
 
@@ -78,6 +94,17 @@ public class Question {
                                         Instant deletedAt, long version) {
         return new Question(id, authorId, courseId, title, body, tags, acceptedAnswerId, status, score,
                 answerCount, viewCount, createdAt, updatedAt, deletedAt, version);
+    }
+
+    /** 持久化重建：保留治理隐藏状态。 */
+    public static Question reconstitute(Long id, long authorId, Long courseId, Title title, MarkdownBody body,
+                                        Tags tags, Long acceptedAnswerId, QuestionStatus status, int score,
+                                        int answerCount, int viewCount, Instant createdAt, Instant updatedAt,
+                                        Instant deletedAt, boolean moderationHidden, Instant moderationHiddenAt,
+                                        long moderationHiddenBy, String moderationReason, long version) {
+        return new Question(id, authorId, courseId, title, body, tags, acceptedAnswerId, status, score,
+                answerCount, viewCount, createdAt, updatedAt, deletedAt, moderationHidden, moderationHiddenAt,
+                moderationHiddenBy, moderationReason, version);
     }
 
     public void edit(Actor actor, boolean actorManagesCourse, Title newTitle, MarkdownBody newBody, Tags newTags,
@@ -188,6 +215,33 @@ public class Question {
     public boolean isAccepted(long answerId) {
         return acceptedAnswerId != null && acceptedAnswerId == answerId;
     }
+
+    /** 治理隐藏：只影响可见性，不修改问题生命周期状态。 */
+    public void hideForModeration(long operatorId, String reason, Instant now) {
+        ensureNotDeleted();
+        this.moderationHidden = true;
+        this.moderationHiddenAt = now;
+        this.moderationHiddenBy = operatorId;
+        this.moderationReason = reason;
+        this.updatedAt = now;
+    }
+
+    /** 治理恢复：不恢复任何已冲正奖励。 */
+    public void restoreFromModeration(Instant now) {
+        this.moderationHidden = false;
+        this.moderationHiddenAt = null;
+        this.moderationHiddenBy = 0;
+        this.moderationReason = null;
+        this.updatedAt = now;
+    }
+
+    public boolean isModerationHidden() {
+        return moderationHidden;
+    }
+
+    public Instant moderationHiddenAt() { return moderationHiddenAt; }
+    public long moderationHiddenBy() { return moderationHiddenBy; }
+    public String moderationReason() { return moderationReason; }
 
     public void assignId(long id) {
         if (this.id != null) {

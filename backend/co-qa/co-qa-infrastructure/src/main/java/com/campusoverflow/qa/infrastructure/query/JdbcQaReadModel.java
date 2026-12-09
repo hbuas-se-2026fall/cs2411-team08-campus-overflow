@@ -39,7 +39,8 @@ public class JdbcQaReadModel implements QaReadModel {
 
     @Override
     public PageResult<QuestionRow> listQuestions(Long courseId, PageRequest page) {
-        String where = " WHERE deleted_at IS NULL" + (courseId != null ? " AND course_id = :courseId" : "");
+        String where = " WHERE deleted_at IS NULL AND moderation_hidden = 0"
+                + (courseId != null ? " AND course_id = :courseId" : "");
         MapSqlParameterSource p = new MapSqlParameterSource()
                 .addValue("courseId", courseId).addValue("limit", page.size()).addValue("offset", page.offset());
         Long total = jdbc.queryForObject("SELECT COUNT(*) FROM qa_question" + where, p, Long.class);
@@ -52,7 +53,7 @@ public class JdbcQaReadModel implements QaReadModel {
     @Override
     public Optional<QuestionRow> findQuestion(long questionId) {
         List<QuestionRow> rows = jdbc.query("SELECT " + QUESTION_COLUMNS.formatted("body")
-                        + " FROM qa_question WHERE id = :id AND deleted_at IS NULL",
+                        + " FROM qa_question WHERE id = :id AND deleted_at IS NULL AND moderation_hidden = 0",
                 new MapSqlParameterSource("id", questionId), (rs, i) -> mapQuestion(rs, List.of()));
         return withTags(rows).stream().findFirst();
     }
@@ -62,11 +63,12 @@ public class JdbcQaReadModel implements QaReadModel {
         MapSqlParameterSource p = new MapSqlParameterSource().addValue("qid", questionId)
                 .addValue("limit", page.size()).addValue("offset", page.offset());
         Long total = jdbc.queryForObject("""
-                SELECT COUNT(*) FROM qa_answer WHERE question_id = :qid AND deleted_at IS NULL
+                SELECT COUNT(*) FROM qa_answer
+                WHERE question_id = :qid AND deleted_at IS NULL AND moderation_hidden = 0
                 """, p, Long.class);
         List<AnswerRow> rows = jdbc.query("""
                         SELECT id, author_id, body, score, endorsed_by, created_at, updated_at, source
-                        FROM qa_answer WHERE question_id = :qid AND deleted_at IS NULL
+                        FROM qa_answer WHERE question_id = :qid AND deleted_at IS NULL AND moderation_hidden = 0
                         ORDER BY (id = (SELECT accepted_answer_id FROM qa_question WHERE id = :qid)) DESC,
                                  (endorsed_by IS NOT NULL) DESC, score DESC, created_at, id
                         LIMIT :limit OFFSET :offset

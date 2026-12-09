@@ -24,10 +24,22 @@ public class Answer {
     private final Instant createdAt;
     private Instant updatedAt;
     private Instant deletedAt;
+    private boolean moderationHidden;
+    private Instant moderationHiddenAt;
+    private long moderationHiddenBy;
+    private String moderationReason;
     private final long version;
 
     private Answer(Long id, long questionId, long authorId, MarkdownBody body, AnswerSource source, int score,
                    Long endorsedBy, Instant createdAt, Instant updatedAt, Instant deletedAt, long version) {
+        this(id, questionId, authorId, body, source, score, endorsedBy, createdAt, updatedAt, deletedAt,
+                false, null, 0, null, version);
+    }
+
+    private Answer(Long id, long questionId, long authorId, MarkdownBody body, AnswerSource source, int score,
+                   Long endorsedBy, Instant createdAt, Instant updatedAt, Instant deletedAt,
+                   boolean moderationHidden, Instant moderationHiddenAt, long moderationHiddenBy,
+                   String moderationReason, long version) {
         this.id = id;
         this.questionId = questionId;
         this.authorId = authorId;
@@ -38,6 +50,10 @@ public class Answer {
         this.createdAt = createdAt;
         this.updatedAt = updatedAt;
         this.deletedAt = deletedAt;
+        this.moderationHidden = moderationHidden;
+        this.moderationHiddenAt = moderationHiddenAt;
+        this.moderationHiddenBy = moderationHiddenBy;
+        this.moderationReason = moderationReason;
         this.version = version;
     }
 
@@ -73,6 +89,15 @@ public class Answer {
                                       Instant deletedAt, long version) {
         return new Answer(id, questionId, authorId, body, source, score, endorsedBy, createdAt, updatedAt,
                 deletedAt, version);
+    }
+
+    /** 持久化重建：保留治理隐藏状态。 */
+    public static Answer reconstitute(Long id, long questionId, long authorId, MarkdownBody body, AnswerSource source,
+                                      int score, Long endorsedBy, Instant createdAt, Instant updatedAt,
+                                      Instant deletedAt, boolean moderationHidden, Instant moderationHiddenAt,
+                                      long moderationHiddenBy, String moderationReason, long version) {
+        return new Answer(id, questionId, authorId, body, source, score, endorsedBy, createdAt, updatedAt,
+                deletedAt, moderationHidden, moderationHiddenAt, moderationHiddenBy, moderationReason, version);
     }
 
     /** 编辑后当前认证失效（由应用层据此写 REVOKE 历史并发冲正事件）。 */
@@ -137,6 +162,33 @@ public class Answer {
     public boolean isDeleted() {
         return deletedAt != null;
     }
+
+    /** 治理隐藏：只影响可见性，不修改回答删除状态与采纳关系。 */
+    public void hideForModeration(long operatorId, String reason, Instant now) {
+        ensureNotDeleted();
+        this.moderationHidden = true;
+        this.moderationHiddenAt = now;
+        this.moderationHiddenBy = operatorId;
+        this.moderationReason = reason;
+        this.updatedAt = now;
+    }
+
+    /** 治理恢复：不恢复任何已冲正奖励。 */
+    public void restoreFromModeration(Instant now) {
+        this.moderationHidden = false;
+        this.moderationHiddenAt = null;
+        this.moderationHiddenBy = 0;
+        this.moderationReason = null;
+        this.updatedAt = now;
+    }
+
+    public boolean isModerationHidden() {
+        return moderationHidden;
+    }
+
+    public Instant moderationHiddenAt() { return moderationHiddenAt; }
+    public long moderationHiddenBy() { return moderationHiddenBy; }
+    public String moderationReason() { return moderationReason; }
 
     public void assignId(long id) {
         if (this.id != null) {

@@ -41,6 +41,10 @@ public class QuestionRepositoryAdapter implements QuestionRepository {
         e.setStatus(q.status().name());
         e.setUpdatedAt(q.updatedAt());
         e.setDeletedAt(q.deletedAt());
+        e.setModerationHidden(q.isModerationHidden());
+        e.setModerationHiddenAt(q.moderationHiddenAt());
+        e.setModerationHiddenBy(q.moderationHiddenBy() == 0 ? null : q.moderationHiddenBy());
+        e.setModerationReason(q.moderationReason());
         QuestionJpaEntity saved = jpa.save(e);
         if (q.id() == null) {
             q.assignId(saved.getId());
@@ -63,6 +67,8 @@ public class QuestionRepositoryAdapter implements QuestionRepository {
         return Question.reconstitute(e.getId(), e.getAuthorId(), e.getCourseId(), new Title(e.getTitle()),
                 new MarkdownBody(e.getBody()), Tags.of(List.copyOf(e.getTags())), e.getAcceptedAnswerId(), status,
                 e.getScore(), e.getAnswerCount(), e.getViewCount(), e.getCreatedAt(), e.getUpdatedAt(),
-                e.getDeletedAt(), e.getVersion());
+                e.getDeletedAt(), e.isModerationHidden(), e.getModerationHiddenAt(),
+                e.getModerationHiddenBy() == null ? 0 : e.getModerationHiddenBy(), e.getModerationReason(),
+                e.getVersion());
     }
 }

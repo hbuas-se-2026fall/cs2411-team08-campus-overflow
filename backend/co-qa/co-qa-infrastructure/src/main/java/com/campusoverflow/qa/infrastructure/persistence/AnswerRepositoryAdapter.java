@@ -20,7 +20,9 @@ public class AnswerRepositoryAdapter implements AnswerRepository {
     public Optional<Answer> findById(long id) {
         return jpa.findById(id).map(e -> Answer.reconstitute(e.getId(), e.getQuestionId(), e.getAuthorId(),
                 new MarkdownBody(e.getBody()), sourceOf(e), e.getScore(), e.getEndorsedBy(), e.getCreatedAt(),
-                e.getUpdatedAt(), e.getDeletedAt(), e.getVersion()));
+                e.getUpdatedAt(), e.getDeletedAt(), e.isModerationHidden(), e.getModerationHiddenAt(),
+                e.getModerationHiddenBy() == null ? 0 : e.getModerationHiddenBy(), e.getModerationReason(),
+                e.getVersion()));
     }
 
     @Override
@@ -33,6 +35,10 @@ public class AnswerRepositoryAdapter implements AnswerRepository {
         e.setEndorsedBy(a.endorsedBy());
         e.setUpdatedAt(a.updatedAt());
         e.setDeletedAt(a.deletedAt());
+        e.setModerationHidden(a.isModerationHidden());
+        e.setModerationHiddenAt(a.moderationHiddenAt());
+        e.setModerationHiddenBy(a.moderationHiddenBy() == 0 ? null : a.moderationHiddenBy());
+        e.setModerationReason(a.moderationReason());
         AnswerJpaEntity saved = jpa.save(e);
         if (a.id() == null) {
             a.assignId(saved.getId());

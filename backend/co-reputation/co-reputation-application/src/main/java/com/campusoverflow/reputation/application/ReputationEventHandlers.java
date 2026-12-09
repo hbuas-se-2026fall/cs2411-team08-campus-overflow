@@ -4,6 +4,7 @@ import com.campusoverflow.identity.api.event.UserRegisteredEvent;
 import com.campusoverflow.qa.api.QaQueryApi;
 import com.campusoverflow.qa.api.QuestionRef;
 import com.campusoverflow.qa.api.event.AnswerAcceptedEvent;
+import com.campusoverflow.qa.api.event.ContentModerationAppliedEvent;
 import com.campusoverflow.qa.api.event.AnswerEndorsedEvent;
 import com.campusoverflow.qa.api.event.AnswerEndorsementRevokedEvent;
 import com.campusoverflow.qa.api.event.AnswerSubmittedEvent;
@@ -13,6 +14,7 @@ import com.campusoverflow.reputation.domain.BadgePolicy;
 import com.campusoverflow.reputation.domain.BadgeType;
 import com.campusoverflow.reputation.domain.CourseContribution;
 import com.campusoverflow.reputation.domain.CourseContributionRepository;
+import com.campusoverflow.reputation.domain.LedgerEntry;
 import com.campusoverflow.reputation.domain.LedgerRepository;
 import com.campusoverflow.reputation.domain.ReputationAccount;
 import com.campusoverflow.reputation.domain.ReputationAccountRepository;
@@ -163,6 +165,34 @@ public class ReputationEventHandlers {
         }
         recordContribution(e.answerAuthorId(), e.eventId(), ReputationReason.ANSWER_ENDORSED,
                 ReputationRulebook.reversalDelta(ReputationRulebook.ENDORSEMENT_POINTS), e.questionId(), reversed);
+    }
+
+    /** 内容治理隐藏：冲正该内容产生的全部奖励；恢复不重奖。 */
+    @EventListener
+    @Transactional
+    public void on(ContentModerationAppliedEvent e) {
+        if (!e.hidden() || !"HIDE".equals(e.action())) {
+            return;
+        }
+        for (LedgerEntry original : ledger.findReversibleByTarget(e.authorId(), e.targetType(), e.targetId())) {
+            String reversalEventId = reversalEventId(e.eventId(), original);
+            if (!ledgerService.reverseOriginal(e.authorId(), reversalEventId, original)) {
+                continue;
+            }
+            if (original.reason().isPoints()) {
+                accounts.findByUserId(e.authorId())
+                        .filter(account -> account.pendingRecovery() > 0)
+                        .ifPresent(account -> recovery.ensurePending(account.userId(), account.pendingRecovery(),
+                                reversalEventId));
+            }
+            recordContribution(e.authorId(), reversalEventId, original.reason(),
+                    ReputationRulebook.reversalDelta(original.delta()), e.questionId(), true);
+        }
+    }
+
+    private static String reversalEventId(String sourceEventId, LedgerEntry original) {
+        String raw = sourceEventId + ":rev:" + original.id();
+        return raw.length() <= 64 ? raw : Integer.toHexString(raw.hashCode());
     }
 
     /** 课程贡献流水：仅在记账/冲正确实发生且问题关联课程时追加（与主账本同事务）。 */

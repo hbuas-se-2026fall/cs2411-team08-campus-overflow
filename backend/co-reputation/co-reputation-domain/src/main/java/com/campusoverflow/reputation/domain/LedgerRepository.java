@@ -26,6 +26,9 @@ public interface LedgerRepository {
      */
     Optional<LedgerEntry> findReversible(long userId, ReputationReason reason, String refType, long refId);
 
+    /** 内容治理冲正：找出该内容对应、尚未冲正的全部正向流水。 */
+    List<LedgerEntry> findReversibleByTarget(long userId, String refType, long refId);
+
     /** 防止不同撤销事件对同一条原流水重复冲正。 */
     boolean existsReversalOf(String originalEventId, long userId, ReputationReason reason);
 

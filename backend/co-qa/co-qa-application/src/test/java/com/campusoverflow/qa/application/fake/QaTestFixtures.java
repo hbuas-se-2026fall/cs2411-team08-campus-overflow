@@ -220,6 +220,37 @@ public final class QaTestFixtures {
         }
     }
 
+    /**
+     * 模拟事务性发件箱唯一键（outbox_event.uk_outbox_event_id）的发布器。
+     *
+     * <p>真实环境里同一个 eventId 只能入 outbox 一次：若「结果事件」复用了「请求事件」的 ID，
+     * 插入会撞唯一键并让整个消费事务回滚，relay 随后无限重试（B10-4 实机缺陷）。
+     * 用这个替身可以把该类缺陷挡在单元测试层，而不是等到端到端才暴露。
+     */
+    public static class OutboxLikeEvents implements IntegrationEventPublisher {
+        private final Set<String> storedIds = new HashSet<>();
+        public final List<IntegrationEvent> published = new ArrayList<>();
+
+        /** 预置一条已写入 outbox 的事件 ID，模拟上游已占用该 ID。 */
+        public OutboxLikeEvents alreadyStored(String eventId) {
+            storedIds.add(eventId);
+            return this;
+        }
+
+        @Override
+        public void publish(IntegrationEvent event) {
+            if (!storedIds.add(event.eventId())) {
+                throw new IllegalStateException("Duplicate entry '" + event.eventId()
+                        + "' for key 'outbox_event.uk_outbox_event_id'");
+            }
+            published.add(event);
+        }
+
+        public <T extends IntegrationEvent> List<T> ofType(Class<T> type) {
+            return published.stream().filter(type::isInstance).map(type::cast).collect(Collectors.toList());
+        }
+    }
+
     public static class StubIdentity implements IdentityApi {
         private final Map<Long, UserSummary> users = new HashMap<>();
         private final Map<Long, Boolean> courseManagers = new HashMap<>();
