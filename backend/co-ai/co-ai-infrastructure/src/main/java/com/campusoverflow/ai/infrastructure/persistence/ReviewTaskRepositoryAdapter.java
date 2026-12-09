@@ -2,15 +2,18 @@ package com.campusoverflow.ai.infrastructure.persistence;
 
 import com.campusoverflow.ai.domain.DraftRevision;
 import com.campusoverflow.ai.domain.ReviewActionRecord;
+import com.campusoverflow.ai.domain.ReviewActionType;
 import com.campusoverflow.ai.domain.ReviewTask;
 import com.campusoverflow.ai.domain.ReviewTaskQuery;
 import com.campusoverflow.ai.domain.ReviewTaskReason;
 import com.campusoverflow.ai.domain.ReviewTaskRepository;
+import com.campusoverflow.ai.domain.ReviewTaskStatus;
 import com.campusoverflow.shared.page.PageRequest;
 import com.campusoverflow.shared.page.PageResult;
 import jakarta.persistence.criteria.Predicate;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
@@ -56,6 +59,33 @@ public class ReviewTaskRepositoryAdapter implements ReviewTaskRepository {
                 root.<String>get("status").in(List.of("OPEN", "IN_PROGRESS", "WAITING_INFO")));
         return tasks.findAll(spec, Sort.by(Sort.Order.desc("id"))).stream()
                 .findFirst().map(ReviewTaskJpaEntity::toDomain);
+    }
+
+    @Override
+    public Optional<ReviewTask> findOpenBySource(String sourceType, long sourceId, ReviewTaskReason reason) {
+        Specification<ReviewTaskJpaEntity> spec = (root, query, cb) -> cb.and(
+                cb.equal(root.get("sourceType"), sourceType),
+                cb.equal(root.get("sourceId"), sourceId),
+                cb.equal(root.get("reason"), reason.name()),
+                root.<String>get("status").in(List.of("OPEN", "IN_PROGRESS", "WAITING_INFO")));
+        return tasks.findAll(spec, Sort.by(Sort.Order.desc("id"))).stream()
+                .findFirst().map(ReviewTaskJpaEntity::toDomain);
+    }
+
+    @Override
+    public List<ReviewTask> findTimedOut(Collection<ReviewTaskStatus> openStatuses, Instant before,
+                                         int offset, int limit) {
+        Specification<ReviewTaskJpaEntity> spec = (root, query, cb) -> cb.and(
+                root.<String>get("status").in(openStatuses.stream().map(ReviewTaskStatus::name).toList()),
+                cb.lessThan(root.<Instant>get("createdAt"), before));
+        org.springframework.data.domain.Page<ReviewTaskJpaEntity> page = tasks.findAll(spec,
+                org.springframework.data.domain.PageRequest.of(offset, limit, Sort.by(Sort.Order.asc("id"))));
+        return page.getContent().stream().map(ReviewTaskJpaEntity::toDomain).toList();
+    }
+
+    @Override
+    public boolean existsAction(long taskId, ReviewActionType action, Instant since) {
+        return actions.existsByTaskIdAndActionAndCreatedAtAfter(taskId, action.name(), since);
     }
 
     @Override

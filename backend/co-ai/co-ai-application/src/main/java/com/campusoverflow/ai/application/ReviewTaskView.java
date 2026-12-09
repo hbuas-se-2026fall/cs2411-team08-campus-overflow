@@ -9,6 +9,8 @@ public record ReviewTaskView(
         long questionId,
         Long draftId,
         Long runId,
+        String sourceType,
+        Long sourceId,
         String reason,
         int priority,
         String status,

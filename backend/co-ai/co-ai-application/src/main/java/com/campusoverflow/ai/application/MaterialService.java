@@ -11,6 +11,7 @@ import com.campusoverflow.shared.page.PageRequest;
 import com.campusoverflow.shared.page.PageResult;
 import com.campusoverflow.shared.security.Actor;
 import java.time.Clock;
+import java.time.Instant;
 import java.util.List;
 import java.util.logging.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -32,22 +33,33 @@ public class MaterialService {
     private final Clock clock;
     private final SourceUsagePolicy sourcePolicy = new DefaultSourceUsagePolicy();
     private final AiInferenceClient inference;
+    private final SourceInvalidationPort sourceInvalidation;
 
-    /** 兼容旧调用的构造器（测试桩使用默认来源策略、无 Qdrant 清理通道）。 */
+    /** 兼容旧调用的构造器（测试桩使用默认来源策略、无 Qdrant 清理通道、无来源失效钩子）。 */
     public MaterialService(MaterialRepository materials, IdentityApi identity,
                            ChunkIngestPort chunkIngest, Clock clock) {
-        this(materials, identity, chunkIngest, clock, null);
+        this(materials, identity, chunkIngest, clock, null, NO_OP_INVALIDATION);
+    }
+
+    /** 兼容 B10-1 调用的构造器（无来源失效钩子）。 */
+    public MaterialService(MaterialRepository materials, IdentityApi identity,
+                           ChunkIngestPort chunkIngest, Clock clock, AiInferenceClient inference) {
+        this(materials, identity, chunkIngest, clock, inference, NO_OP_INVALIDATION);
     }
 
     @Autowired
     public MaterialService(MaterialRepository materials, IdentityApi identity,
-                           ChunkIngestPort chunkIngest, Clock clock, AiInferenceClient inference) {
+                           ChunkIngestPort chunkIngest, Clock clock, AiInferenceClient inference,
+                           SourceInvalidationPort sourceInvalidation) {
         this.materials = materials;
         this.identity = identity;
         this.chunkIngest = chunkIngest;
         this.clock = clock;
         this.inference = inference;
+        this.sourceInvalidation = sourceInvalidation;
     }
+
+    private static final SourceInvalidationPort NO_OP_INVALIDATION = (materialId, courseId, now) -> { };
 
     /** 注册资料版本（二进制已由受控存储落盘，此处登记元数据）。课程教师/管理员可操作。 */
     @Transactional
@@ -118,9 +130,12 @@ public class MaterialService {
         sourcePolicy.assertAllowed(SourceUsagePolicy.Usage.PUBLISH, m);
         if (m.replacesId() > 0) {
             Material previous = requireMaterial(m.replacesId());
-            m.publishReplacing(previous, clock.instant());
+            Instant now = clock.instant();
+            m.publishReplacing(previous, now);
             materials.save(previous);
             dispose(previous);
+            // B10-3：旧版本来源失效 → 为引用它的已发布答案生成 SOURCE_INVALID 复核任务
+            sourceInvalidation.onMaterialInvalidated(previous.id(), previous.courseId(), now);
         } else {
             m.publish();
         }
@@ -133,9 +148,12 @@ public class MaterialService {
         Material m = requireMaterial(materialId);
         requireManageable(actor, m.courseId());
         sourcePolicy.assertAllowed(SourceUsagePolicy.Usage.READ_STUDENT, m);
-        m.disable(clock.instant());
+        Instant now = clock.instant();
+        m.disable(now);
         materials.save(m);
         dispose(m);
+        // B10-3：来源失效 → 为引用它的已发布答案生成 SOURCE_INVALID 复核任务
+        sourceInvalidation.onMaterialInvalidated(m.id(), m.courseId(), now);
     }
 
     /** 供 Python 入库回调使用：取某课程可作为证据来源的资料（内部调用，经内部令牌守护）。 */

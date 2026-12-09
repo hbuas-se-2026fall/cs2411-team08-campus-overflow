@@ -132,4 +132,42 @@ class ReviewTaskTest {
         assertThatThrownBy(() -> t.reject(9L, 1L, "x".repeat(2001), LATER))
                 .isInstanceOf(BusinessRuleException.class);
     }
+
+    @Test
+    void requestInfoRequiresClaimThenReopenReturnsToInProgress() {
+        ReviewTask t = ReviewTask.open(1, 20, 10, null, null, ReviewTaskReason.REPORT, "REPORT", 99L, NOW);
+        assertThat(t.sourceType()).isEqualTo("REPORT");
+        assertThat(t.sourceId()).isEqualTo(99L);
+        assertThat(t.reason().canPublishAnswer()).isFalse();
+
+        // 未领取不能请求补充
+        assertThatThrownBy(() -> t.requestInfo(9L, 0L, "请补充证据", LATER))
+                .isInstanceOf(BusinessRuleException.class);
+        t.claim(9L, 0L, LATER);
+        t.requestInfo(9L, 1L, "请补充证据", LATER.plusSeconds(10));
+        assertThat(t.status()).isEqualTo(ReviewTaskStatus.WAITING_INFO);
+        assertThat(t.comment()).isEqualTo("请补充证据");
+        assertThat(t.version()).isEqualTo(2L);
+
+        // 非领取人不能重新处理
+        assertThatThrownBy(() -> t.reopen(8L, 2L, LATER.plusSeconds(20)))
+                .isInstanceOf(ForbiddenException.class);
+        t.reopen(9L, 2L, LATER.plusSeconds(20));
+        assertThat(t.status()).isEqualTo(ReviewTaskStatus.IN_PROGRESS);
+        assertThat(t.version()).isEqualTo(3L);
+    }
+
+    @Test
+    void resolveRequiresAssigneeAndTerminalState() {
+        ReviewTask t = ReviewTask.open(1, 20, 10, null, null, ReviewTaskReason.SOURCE_INVALID,
+                "ANSWER", 5001L, NOW);
+        t.claim(9L, 0L, LATER);
+        assertThatThrownBy(() -> t.resolve(9L, 1L, ReviewTaskStatus.OPEN, "维持", LATER))
+                .isInstanceOf(BusinessRuleException.class);
+        t.resolve(9L, 1L, ReviewTaskStatus.RESOLVED, "确认来源失效，请求隐藏", LATER.plusSeconds(10));
+        assertThat(t.status()).isEqualTo(ReviewTaskStatus.RESOLVED);
+        assertThat(t.comment()).isEqualTo("确认来源失效，请求隐藏");
+        assertThat(t.resolvedAt()).isEqualTo(LATER.plusSeconds(10));
+        assertThat(t.version()).isEqualTo(2L);
+    }
 }

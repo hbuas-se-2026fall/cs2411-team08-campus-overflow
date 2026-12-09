@@ -64,14 +64,31 @@ public class ReviewTaskController {
         return reviews.claim(actor, id, req.expectedVersion());
     }
 
-    @Operation(summary = "处理审核任务（APPROVE / EDIT_AND_APPROVE / REJECT）")
+    @Operation(summary = "处理审核任务（APPROVE / EDIT_AND_APPROVE / REJECT；治理任务另支持 HIDE / RESTORE / MODERATE_KEEP）")
     @PostMapping("/api/v1/review-tasks/{id}/actions")
     public ReviewResultView act(@Parameter(hidden = true) Actor actor, @PathVariable long id,
                                 @RequestBody ReviewActionCommand cmd) {
         return reviews.act(actor, id, cmd);
     }
 
+    @Operation(summary = "请求补充材料（→ WAITING_INFO）")
+    @PostMapping("/api/v1/review-tasks/{id}/request-info")
+    public ReviewResultView requestInfo(@Parameter(hidden = true) Actor actor, @PathVariable long id,
+                                        @RequestBody RequestInfoRequest req) {
+        return reviews.requestInfo(actor, id, req.expectedVersion(), req.comment());
+    }
+
+    @Operation(summary = "补充到位后重新处理（WAITING_INFO → IN_PROGRESS）")
+    @PostMapping("/api/v1/review-tasks/{id}/reopen")
+    public ReviewResultView reopen(@Parameter(hidden = true) Actor actor, @PathVariable long id,
+                                   @RequestBody ClaimRequest req) {
+        return reviews.reopen(actor, id, req.expectedVersion());
+    }
+
     public record ClaimRequest(long expectedVersion) {
+    }
+
+    public record RequestInfoRequest(long expectedVersion, String comment) {
     }
 
     private static <E extends Enum<E>> E parseEnum(Class<E> type, String raw) {

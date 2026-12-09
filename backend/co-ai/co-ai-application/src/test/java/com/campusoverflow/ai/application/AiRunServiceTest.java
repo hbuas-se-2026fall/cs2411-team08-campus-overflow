@@ -82,6 +82,10 @@ class AiRunServiceTest {
         @Override public Optional<AnswerDraft> findByRunId(long runId) {
             return db.values().stream().filter(d -> d.runId() == runId).findFirst();
         }
+
+        @Override public List<AnswerDraft> findApprovedCitingChunks(Collection<Long> chunkIds) {
+            return List.of();
+        }
     }
 
     private static class StubIdentity implements IdentityApi {

@@ -6,5 +6,12 @@ public enum ReviewActionType {
     APPROVE,
     EDIT_AND_APPROVE,
     REJECT,
-    FEEDBACK
+    FEEDBACK,
+    // B10-3：举报/来源失效治理与补充材料流程
+    REQUEST_INFO,
+    REOPEN,
+    REMIND,
+    HIDE,
+    RESTORE,
+    MODERATE_KEEP
 }

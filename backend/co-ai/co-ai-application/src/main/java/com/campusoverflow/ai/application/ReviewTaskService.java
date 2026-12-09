@@ -1,5 +1,6 @@
 package com.campusoverflow.ai.application;
 
+import com.campusoverflow.ai.api.event.ContentModerationRequestedEvent;
 import com.campusoverflow.ai.domain.AiRun;
 import com.campusoverflow.ai.domain.AiRunRepository;
 import com.campusoverflow.ai.domain.AiRunStatus;
@@ -14,12 +15,15 @@ import com.campusoverflow.ai.domain.ReviewTask;
 import com.campusoverflow.ai.domain.ReviewTaskQuery;
 import com.campusoverflow.ai.domain.ReviewTaskReason;
 import com.campusoverflow.ai.domain.ReviewTaskRepository;
+import com.campusoverflow.ai.domain.Report;
 import com.campusoverflow.identity.api.IdentityApi;
 import com.campusoverflow.qa.api.AiAnswerPublishApi;
 import com.campusoverflow.qa.api.AiAnswerPublishCommand;
 import com.campusoverflow.shared.domain.BusinessRuleException;
 import com.campusoverflow.shared.domain.ForbiddenException;
 import com.campusoverflow.shared.domain.NotFoundException;
+import com.campusoverflow.shared.event.EventIds;
+import com.campusoverflow.shared.event.IntegrationEventPublisher;
 import com.campusoverflow.shared.page.PageRequest;
 import com.campusoverflow.shared.page.PageResult;
 import com.campusoverflow.shared.security.Actor;
@@ -46,17 +50,30 @@ public class ReviewTaskService implements ReviewTaskEnqueuer {
     private final CourseChunkLookup chunkLookup;
     private final IdentityApi identity;
     private final AiAnswerPublishApi publishApi;
+    private final IntegrationEventPublisher publisher;
+    private final com.campusoverflow.ai.domain.ReportRepository reports;
     private final Clock clock;
 
+    /** 兼容既有测试构造器：不发治理事件、不改举报状态。 */
     public ReviewTaskService(ReviewTaskRepository tasks, AnswerDraftRepository drafts, AiRunRepository runs,
                              CourseChunkLookup chunkLookup, IdentityApi identity, AiAnswerPublishApi publishApi,
                              Clock clock) {
+        this(tasks, drafts, runs, chunkLookup, identity, publishApi, event -> { }, null, clock);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public ReviewTaskService(ReviewTaskRepository tasks, AnswerDraftRepository drafts, AiRunRepository runs,
+                             CourseChunkLookup chunkLookup, IdentityApi identity, AiAnswerPublishApi publishApi,
+                             IntegrationEventPublisher publisher,
+                             com.campusoverflow.ai.domain.ReportRepository reports, Clock clock) {
         this.tasks = tasks;
         this.drafts = drafts;
         this.runs = runs;
         this.chunkLookup = chunkLookup;
         this.identity = identity;
         this.publishApi = publishApi;
+        this.publisher = publisher;
+        this.reports = reports;
         this.clock = clock;
     }
 
@@ -134,7 +151,12 @@ public class ReviewTaskService implements ReviewTaskEnqueuer {
             tasks.save(task);
             tasks.record(ReviewActionRecord.of(taskId, actor.userId(), action, cmd.comment(),
                     cmd.expectedVersion(), now));
+            closeReportIfAny(task, true, now);
             return new ReviewResultView(taskId, task.status().name(), task.version(), null);
+        }
+        if (action == ReviewActionType.HIDE || action == ReviewActionType.RESTORE
+                || action == ReviewActionType.MODERATE_KEEP) {
+            return moderateGovTask(actor, task, cmd, now);
         }
         if (action != ReviewActionType.APPROVE && action != ReviewActionType.EDIT_AND_APPROVE) {
             throw new BusinessRuleException("AI-4012", "不支持的审核动作：" + action);
@@ -169,6 +191,90 @@ public class ReviewTaskService implements ReviewTaskEnqueuer {
         tasks.record(ReviewActionRecord.of(taskId, actor.userId(), action, cmd.comment(),
                 cmd.expectedVersion(), now));
         return new ReviewResultView(taskId, task.status().name(), task.version(), publishedAnswerId);
+    }
+
+    /**
+     * B10-3 治理处置：REPORT / SOURCE_INVALID 任务的维持/隐藏/恢复。
+     * 只发内容治理事件 + 关闭任务/举报，不改 qa 内容、不发奖励冲正（边界见方案 D1）。
+     */
+    private ReviewResultView moderateGovTask(Actor actor, ReviewTask task, ReviewActionCommand cmd, Instant now) {
+        if (task.reason() != ReviewTaskReason.REPORT && task.reason() != ReviewTaskReason.SOURCE_INVALID) {
+            throw new BusinessRuleException("AI-4012", "该任务不支持内容治理处置：" + task.reason());
+        }
+        ReviewActionType action = cmd.action();
+        com.campusoverflow.ai.domain.ReviewTaskStatus terminal =
+                action == ReviewActionType.MODERATE_KEEP
+                        ? com.campusoverflow.ai.domain.ReviewTaskStatus.DISMISSED
+                        : com.campusoverflow.ai.domain.ReviewTaskStatus.RESOLVED;
+
+        // 乐观锁/领取人/状态校验前置；冲突时不发事件
+        task.resolve(actor.userId(), cmd.expectedVersion(), terminal, cmd.comment(), now);
+        tasks.save(task);
+        tasks.record(ReviewActionRecord.of(task.id(), actor.userId(), action, cmd.comment(),
+                cmd.expectedVersion(), now));
+
+        if (action == ReviewActionType.HIDE || action == ReviewActionType.RESTORE) {
+            String targetType;
+            long targetId;
+            if (task.reason() == ReviewTaskReason.REPORT && reports != null && task.sourceId() != null) {
+                // REPORT 任务的 sourceId 是 ai_report.id，事件必须携带被举报的真实内容目标
+                Report report = reports.findById(task.sourceId())
+                        .orElseThrow(() -> new NotFoundException("AI-4015", "举报不存在"));
+                targetType = report.targetType().name();
+                targetId = report.targetId();
+            } else {
+                // SOURCE_INVALID 任务的 sourceId 就是已发布回答 ID
+                targetType = "ANSWER";
+                targetId = task.sourceId() == null ? task.questionId() : task.sourceId();
+            }
+            String eventId = "moderation:" + task.id() + ':' + action.name() + ':' + task.version();
+            publisher.publish(new ContentModerationRequestedEvent(eventId, now, targetType, targetId,
+                    action.name(), task.id(), actor.userId()));
+        }
+        closeReportIfAny(task, action == ReviewActionType.MODERATE_KEEP, now);
+        return new ReviewResultView(task.id(), task.status().name(), task.version(), null);
+    }
+
+    /** B10-3 请求补充：OPEN/IN_PROGRESS → WAITING_INFO，记审计动作。 */
+    @Transactional
+    public ReviewResultView requestInfo(Actor actor, long taskId, long expectedVersion, String comment) {
+        ReviewTask task = requireTask(taskId);
+        requireReviewer(actor, task.courseId());
+        Instant now = clock.instant();
+        task.requestInfo(actor.userId(), expectedVersion, comment, now);
+        tasks.save(task);
+        tasks.record(ReviewActionRecord.of(taskId, actor.userId(), ReviewActionType.REQUEST_INFO,
+                comment, expectedVersion, now));
+        return new ReviewResultView(taskId, task.status().name(), task.version(), null);
+    }
+
+    /** B10-3 补充到位后重新处理：WAITING_INFO → IN_PROGRESS。 */
+    @Transactional
+    public ReviewResultView reopen(Actor actor, long taskId, long expectedVersion) {
+        ReviewTask task = requireTask(taskId);
+        requireReviewer(actor, task.courseId());
+        Instant now = clock.instant();
+        task.reopen(actor.userId(), expectedVersion, now);
+        tasks.save(task);
+        tasks.record(ReviewActionRecord.of(taskId, actor.userId(), ReviewActionType.REOPEN,
+                null, expectedVersion, now));
+        return new ReviewResultView(taskId, task.status().name(), task.version(), null);
+    }
+
+    /** 关闭任务来源的举报（若有）：dismiss=true 维持原结果，否则 resolve。 */
+    private void closeReportIfAny(ReviewTask task, boolean dismiss, Instant now) {
+        if (reports == null || task.sourceType() == null
+                || !"REPORT".equals(task.sourceType()) || task.sourceId() == null) {
+            return;
+        }
+        reports.findById(task.sourceId()).ifPresent(report -> {
+            if (dismiss) {
+                report.dismiss(now);
+            } else {
+                report.resolve(now);
+            }
+            reports.save(report);
+        });
     }
 
     /** 学生对已发布答案的反馈：生成 AI_FEEDBACK 任务，不直接改动分数/声誉。 */
@@ -250,7 +356,7 @@ public class ReviewTaskService implements ReviewTaskEnqueuer {
 
     private ReviewTaskView toView(ReviewTask t) {
         return new ReviewTaskView(t.id(), t.courseId(), t.questionId(), t.draftId(), t.runId(),
-                t.reason().name(), t.priority(), t.status().name(), t.assigneeId(), t.version(), t.comment(),
-                t.createdAt(), t.updatedAt(), t.resolvedAt());
+                t.sourceType(), t.sourceId(), t.reason().name(), t.priority(), t.status().name(),
+                t.assigneeId(), t.version(), t.comment(), t.createdAt(), t.updatedAt(), t.resolvedAt());
     }
 }

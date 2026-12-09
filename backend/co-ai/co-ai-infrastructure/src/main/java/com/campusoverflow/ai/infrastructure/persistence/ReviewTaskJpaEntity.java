@@ -50,6 +50,12 @@ public class ReviewTaskJpaEntity {
     @Column(name = "`comment`", length = 2000)
     private String comment;
 
+    @Column(name = "source_type", length = 16)
+    private String sourceType;
+
+    @Column(name = "source_id")
+    private Long sourceId;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -76,6 +82,8 @@ public class ReviewTaskJpaEntity {
         e.assigneeId = t.assigneeId();
         e.version = t.version();
         e.comment = t.comment();
+        e.sourceType = t.sourceType();
+        e.sourceId = t.sourceId();
         e.createdAt = t.createdAt();
         e.updatedAt = t.updatedAt();
         e.resolvedAt = t.resolvedAt();
@@ -85,7 +93,7 @@ public class ReviewTaskJpaEntity {
     public ReviewTask toDomain() {
         return ReviewTask.reconstitute(id, courseId, questionId, draftId, runId,
                 ReviewTaskReason.valueOf(reason), priority, ReviewTaskStatus.valueOf(status), assigneeId,
-                version, comment, createdAt, updatedAt, resolvedAt);
+                version, comment, sourceType, sourceId, createdAt, updatedAt, resolvedAt);
     }
 
     public Long getId() { return id; }

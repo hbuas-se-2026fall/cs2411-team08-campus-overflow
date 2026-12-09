@@ -3,6 +3,7 @@ package com.campusoverflow.ai.application;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.campusoverflow.ai.api.event.ContentModerationRequestedEvent;
 import com.campusoverflow.ai.domain.AiRun;
 import com.campusoverflow.ai.domain.AiRunRepository;
 import com.campusoverflow.ai.domain.AiRunStatus;
@@ -18,12 +19,18 @@ import com.campusoverflow.ai.domain.ReviewTaskQuery;
 import com.campusoverflow.ai.domain.ReviewTaskReason;
 import com.campusoverflow.ai.domain.ReviewTaskRepository;
 import com.campusoverflow.ai.domain.ReviewTaskStatus;
+import com.campusoverflow.ai.domain.Report;
+import com.campusoverflow.ai.domain.ReportReasonType;
+import com.campusoverflow.ai.domain.ReportRepository;
+import com.campusoverflow.ai.domain.ReportStatus;
+import com.campusoverflow.ai.domain.ReportTargetType;
 import com.campusoverflow.identity.api.IdentityApi;
 import com.campusoverflow.qa.api.AiAnswerPublishApi;
 import com.campusoverflow.qa.api.AiAnswerPublishCommand;
 import com.campusoverflow.shared.domain.BusinessRuleException;
 import com.campusoverflow.shared.domain.ConflictException;
 import com.campusoverflow.shared.domain.ForbiddenException;
+import com.campusoverflow.shared.event.IntegrationEvent;
 import com.campusoverflow.shared.page.PageRequest;
 import com.campusoverflow.shared.page.PageResult;
 import com.campusoverflow.shared.security.Actor;
@@ -57,8 +64,10 @@ class ReviewTaskServiceTest {
         final StubChunks chunks = new StubChunks();
         final StubIdentity identity = new StubIdentity();
         final StubPublish publish = new StubPublish();
+        final StubPublisher publisher = new StubPublisher();
+        final StubReports reports = new StubReports();
         final ReviewTaskService service = new ReviewTaskService(tasks, drafts, runs, chunks, identity,
-                publish, CLOCK);
+                publish, publisher, reports, CLOCK);
 
         long prepareDraftTask(String citations) {
             AnswerDraft draft = drafts.save(AnswerDraft.pending(0, 5, QUESTION, "AI 草稿正文", citations,
@@ -69,6 +78,13 @@ class ReviewTaskServiceTest {
 
         long draftIdOf(long taskId) {
             return tasks.db.get(taskId).draftId();
+        }
+
+        long prepareReportTask() {
+            Report report = reports.save(Report.open(0, COURSE, QUESTION, ReportTargetType.ANSWER, 5001L,
+                    STUDENT.userId(), ReportReasonType.WRONG, "答案有误", NOW));
+            return tasks.save(ReviewTask.open(0, COURSE, QUESTION, null, null,
+                    ReviewTaskReason.REPORT, "REPORT", report.id(), NOW)).id();
         }
     }
 
@@ -245,12 +261,83 @@ class ReviewTaskServiceTest {
         assertThat(f.tasks.db).hasSize(2);
     }
 
+    @Test
+    void reportTaskHideResolvesTaskAndReportAndPublishesModerationEvent() {
+        Fixture f = new Fixture();
+        long taskId = f.prepareReportTask();
+        f.service.claim(TEACHER, taskId, 0L);
+
+        ReviewResultView result = f.service.act(TEACHER, taskId,
+                new ReviewActionCommand(ReviewActionType.HIDE, 1L, null, "确认广告，隐藏"));
+
+        assertThat(result.status()).isEqualTo("RESOLVED");
+        assertThat(f.tasks.db.get(taskId).status()).isEqualTo(ReviewTaskStatus.RESOLVED);
+        assertThat(f.reports.db.get(f.tasks.db.get(taskId).sourceId()).status())
+                .isEqualTo(ReportStatus.RESOLVED);
+        assertThat(f.publisher.events).hasSize(1);
+        ContentModerationRequestedEvent event = (ContentModerationRequestedEvent) f.publisher.events.get(0);
+        assertThat(event.action()).isEqualTo("HIDE");
+        assertThat(event.targetType()).isEqualTo("ANSWER");
+        assertThat(event.targetId()).isEqualTo(5001L);
+        assertThat(f.tasks.actions).extracting(ReviewActionRecord::action)
+                .containsExactly(ReviewActionType.CLAIM, ReviewActionType.HIDE);
+    }
+
+    @Test
+    void reportTaskKeepDismissesReportWithoutEvent() {
+        Fixture f = new Fixture();
+        long taskId = f.prepareReportTask();
+        f.service.claim(TEACHER, taskId, 0L);
+
+        ReviewResultView result = f.service.act(TEACHER, taskId,
+                new ReviewActionCommand(ReviewActionType.MODERATE_KEEP, 1L, null, "内容无误，维持"));
+
+        assertThat(result.status()).isEqualTo("DISMISSED");
+        assertThat(f.reports.db.get(f.tasks.db.get(taskId).sourceId()).status())
+                .isEqualTo(ReportStatus.DISMISSED);
+        assertThat(f.publisher.events).isEmpty();
+    }
+
+    @Test
+    void requestInfoAndReopenFlowAdvancesVersion() {
+        Fixture f = new Fixture();
+        long taskId = f.prepareReportTask();
+        f.service.claim(TEACHER, taskId, 0L);
+
+        ReviewResultView waiting = f.service.requestInfo(TEACHER, taskId, 1L, "请补充截图");
+        assertThat(waiting.status()).isEqualTo("WAITING_INFO");
+        assertThat(waiting.version()).isEqualTo(2L);
+
+        ReviewResultView reopened = f.service.reopen(TEACHER, taskId, 2L);
+        assertThat(reopened.status()).isEqualTo("IN_PROGRESS");
+        assertThat(reopened.version()).isEqualTo(3L);
+        assertThat(f.tasks.actions).extracting(ReviewActionRecord::action)
+                .containsExactly(ReviewActionType.CLAIM, ReviewActionType.REQUEST_INFO, ReviewActionType.REOPEN);
+    }
+
+    @Test
+    void sourceInvalidTaskRestorePublishesAnswerModerationEvent() {
+        Fixture f = new Fixture();
+        long taskId = f.tasks.save(ReviewTask.open(0, COURSE, QUESTION, null, null,
+                ReviewTaskReason.SOURCE_INVALID, "ANSWER", 5001L, NOW)).id();
+        f.service.claim(TEACHER, taskId, 0L);
+
+        f.service.act(TEACHER, taskId,
+                new ReviewActionCommand(ReviewActionType.RESTORE, 1L, null, "来源已重新核验，恢复"));
+
+        ContentModerationRequestedEvent event = (ContentModerationRequestedEvent) f.publisher.events.get(0);
+        assertThat(event.targetType()).isEqualTo("ANSWER");
+        assertThat(event.targetId()).isEqualTo(5001L);
+        assertThat(event.action()).isEqualTo("RESTORE");
+        assertThat(f.tasks.db.get(taskId).status()).isEqualTo(ReviewTaskStatus.RESOLVED);
+    }
+
     // ---------------- 测试桩 ----------------
 
     private static ReviewTask copyTask(ReviewTask t, long id) {
         return ReviewTask.reconstitute(id, t.courseId(), t.questionId(), t.draftId(), t.runId(), t.reason(),
-                t.priority(), t.status(), t.assigneeId(), t.version(), t.comment(), t.createdAt(),
-                t.updatedAt(), t.resolvedAt());
+                t.priority(), t.status(), t.assigneeId(), t.version(), t.comment(), t.sourceType(),
+                t.sourceId(), t.createdAt(), t.updatedAt(), t.resolvedAt());
     }
 
     private static AnswerDraft copyDraft(AnswerDraft d, long id) {
@@ -288,6 +375,29 @@ class ReviewTaskServiceTest {
                     .filter(t -> t.runId() != null && t.runId() == runId && t.reason() == reason
                             && t.status().isOpen())
                     .findFirst().map(t -> copyTask(t, t.id()));
+        }
+
+        @Override
+        public Optional<ReviewTask> findOpenBySource(String sourceType, long sourceId, ReviewTaskReason reason) {
+            return db.values().stream()
+                    .filter(t -> sourceType.equals(t.sourceType()) && Long.valueOf(sourceId).equals(t.sourceId())
+                            && t.reason() == reason && t.status().isOpen())
+                    .findFirst().map(t -> copyTask(t, t.id()));
+        }
+
+        @Override
+        public List<ReviewTask> findTimedOut(Collection<ReviewTaskStatus> statuses, Instant before,
+                                             int offset, int limit) {
+            return db.values().stream()
+                    .filter(t -> statuses.contains(t.status()) && t.createdAt().isBefore(before))
+                    .sorted(java.util.Comparator.comparingLong(ReviewTask::id))
+                    .skip(offset).limit(limit).map(t -> copyTask(t, t.id())).toList();
+        }
+
+        @Override
+        public boolean existsAction(long taskId, ReviewActionType action, Instant since) {
+            return actions.stream().anyMatch(a -> a.taskId() == taskId && a.action() == action
+                    && a.createdAt().isAfter(since));
         }
 
         @Override
@@ -338,6 +448,11 @@ class ReviewTaskServiceTest {
         public Optional<AnswerDraft> findByRunId(long runId) {
             return db.values().stream().filter(d -> d.runId() == runId).findFirst()
                     .map(d -> copyDraft(d, d.id()));
+        }
+
+        @Override
+        public List<AnswerDraft> findApprovedCitingChunks(Collection<Long> chunkIds) {
+            return List.of();
         }
     }
 
@@ -406,6 +521,37 @@ class ReviewTaskServiceTest {
         public long publish(AiAnswerPublishCommand command) {
             commands.add(command);
             return 5001L;
+        }
+    }
+
+    private static class StubPublisher implements com.campusoverflow.shared.event.IntegrationEventPublisher {
+        final List<IntegrationEvent> events = new ArrayList<>();
+        @Override public void publish(IntegrationEvent event) { events.add(event); }
+    }
+
+    private static class StubReports implements ReportRepository {
+        final Map<Long, Report> db = new LinkedHashMap<>();
+        long seq = 1;
+
+        @Override
+        public Report save(Report report) {
+            Report stored = report.id() == 0
+                    ? Report.reconstitute(seq++, report.courseId(), report.questionId(), report.targetType(),
+                            report.targetId(), report.reporterId(), report.reasonType(), report.detail(),
+                            report.status(), report.mergedCount(), report.reviewTaskId(), report.createdAt(),
+                            report.resolvedAt())
+                    : report;
+            db.put(stored.id(), stored);
+            return stored;
+        }
+        @Override public Optional<Report> findById(long id) { return Optional.ofNullable(db.get(id)); }
+        @Override public Optional<Report> findByReviewTaskId(long taskId) { return Optional.empty(); }
+        @Override public Optional<Report> findMergeable(ReportTargetType type, long targetId,
+                                                         ReportReasonType reason, Instant since) {
+            return Optional.empty();
+        }
+        @Override public PageResult<Report> findByCourse(long courseId, ReportStatus status, PageRequest page) {
+            return new PageResult<>(List.of(), 0, page.page(), page.size());
         }
     }
 }
