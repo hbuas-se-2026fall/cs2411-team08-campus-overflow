@@ -62,11 +62,11 @@ public class AdminUserController {
         return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("id", id));
     }
 
-    @Operation(summary = "调整全局角色")
+    @Operation(summary = "调整全局角色（必须填写原因）")
     @PutMapping("/{userId}/role")
     public ResponseEntity<Void> changeRole(@Parameter(hidden = true) Actor actor, @PathVariable long userId,
                                            @Valid @RequestBody ChangeRoleRequest req) {
-        admin.changeRole(actor, userId, req.role());
+        admin.changeRole(actor, userId, req.role(), req.reason());
         return ResponseEntity.noContent().build();
     }
 
@@ -75,6 +75,12 @@ public class AdminUserController {
                                      String college) {
     }
 
-    public record ChangeRoleRequest(@NotNull Role role) {
+    /**
+     * 调整角色请求。
+     *
+     * <p>{@code reason} 刻意不加 {@code @NotBlank}：空值与长度由应用层用 {@code ID-1018} 统一返回 422，
+     * 与项目「业务校验用 422、请求形状错误用 400」的约定保持一致，避免同一个字段两种错误码。
+     */
+    public record ChangeRoleRequest(@NotNull Role role, String reason) {
     }
 }

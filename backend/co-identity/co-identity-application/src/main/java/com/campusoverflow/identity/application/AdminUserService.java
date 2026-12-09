@@ -8,6 +8,7 @@ import com.campusoverflow.identity.domain.UserRepository;
 import com.campusoverflow.shared.audit.AuditTrail;
 import com.campusoverflow.shared.domain.ConflictException;
 import com.campusoverflow.shared.domain.ForbiddenException;
+import com.campusoverflow.shared.domain.Guard;
 import com.campusoverflow.shared.domain.NotFoundException;
 import com.campusoverflow.shared.event.EventIds;
 import com.campusoverflow.shared.event.IntegrationEventPublisher;
@@ -70,13 +71,22 @@ public class AdminUserService {
         return saved.id();
     }
 
+    /**
+     * 调整全局角色：必须填写原因并落审计（B12-2）。
+     *
+     * <p>审计 detail 记为「旧角色 -> 新角色：原因」，管理端追溯时一眼能看出是谁把谁从什么改成什么、
+     * 依据是什么。原因下限 2 个字符，是为了挡掉「改」「x」这类无信息量说明——审计要能回答「为什么」。
+     */
     @Transactional
-    public void changeRole(Actor actor, long userId, Role role) {
+    public void changeRole(Actor actor, long userId, Role role, String reason) {
+        requireAdmin(actor);
+        String why = Guard.requireText(reason, 2, 200, "ID-1018", "变更原因");
         User user = load(userId);
         Role old = user.role();
         user.changeRole(actor, role);
         users.save(user);
-        audit.record("ROLE_CHANGED", actor.userId(), "USER", String.valueOf(userId), old + " -> " + role);
+        audit.record("ROLE_CHANGED", actor.userId(), "USER", String.valueOf(userId),
+                old + " -> " + role + "：" + why);
     }
 
     private User load(long userId) {
