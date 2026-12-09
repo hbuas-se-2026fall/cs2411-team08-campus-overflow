@@ -44,7 +44,7 @@ public class Answer {
     public static Answer submit(Question question, long authorId, MarkdownBody body, Instant now) {
         Objects.requireNonNull(question, "question 不能为空");
         question.ensureOpenForAnswers();
-        return new Answer(null, question.id(), authorId, body, AnswerSource.HUMAN, 0, null, now, null, null, 0);
+        return new Answer(null, question.id(), authorId, body, AnswerSource.HUMAN, 0, null, now, now, null, 0);
     }
 
     /** 旧调用点兼容：历史数据一律视为人工回答。 */
