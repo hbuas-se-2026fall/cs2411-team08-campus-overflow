@@ -67,9 +67,11 @@ public class JdbcReportQuery implements ReportQueryPort {
         Long total = jdbc.queryForObject("SELECT COUNT(*) FROM ai_report" + where(conditions), params, Long.class);
 
         params.addValue("limit", page.size()).addValue("offset", page.offset());
+        // 排序键必须唯一：同事务写入的多条举报 created_at 完全相同，按非唯一键排序时
+        // MySQL 不保证行顺序，翻页会重复或漏项，故按自增 id 倒序。
         List<AdminReportView> items = jdbc.query(
                 "SELECT " + COLUMNS + " FROM ai_report" + where(conditions)
-                        + " ORDER BY created_at DESC LIMIT :limit OFFSET :offset",
+                        + " ORDER BY id DESC LIMIT :limit OFFSET :offset",
                 params, mapper());
         return new PageResult<>(items, total == null ? 0 : total, page.page(), page.size());
     }
