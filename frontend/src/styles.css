@@ -137,6 +137,16 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .positive { color: #167647; }
 .negative { color: var(--danger); }
 .bounty-summary { border-left: 4px solid #c88a13; }
+.notification-list { display: grid; gap: 10px; }
+.notification-item { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding: 14px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.notification-item.is-unread { border-left: 4px solid var(--brand); }
+.notification-main { display: grid; gap: 8px; min-width: 0; }
+.notification-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; }
+.notification-unread { color: var(--danger); font-weight: 600; }
+.notification-title { font-weight: 600; overflow-wrap: anywhere; }
+.pagination { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 16px; }
+@media (max-width: 560px) { .notification-item { flex-direction: column; } .pagination { flex-wrap: wrap; } }
+.notice-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
 
 @media (max-width: 720px) {
   .topbar { position: static; padding: 10px 14px; gap: 10px; flex-wrap: wrap; }

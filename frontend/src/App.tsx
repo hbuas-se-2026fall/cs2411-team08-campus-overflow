@@ -5,12 +5,16 @@ import { AuthProvider, useAuth } from './auth';
 import { ErrorState, LoadingState } from './components/AsyncState';
 import { CourseProvider, useCourse } from './course';
 import { AskPage } from './pages/AskPage';
+import { AdminPage } from './pages/AdminPage';
 import { CourseMembersPage } from './pages/CourseMembersPage';
 import { CoursesPage } from './pages/CoursesPage';
 import { CourseQuestionsPage } from './pages/CourseQuestionsPage';
 import { LeaderboardPage } from './pages/LeaderboardPage';
 import { LoginPage } from './pages/LoginPage';
 import { NotificationsPage } from './pages/NotificationsPage';
+import { CourseMaterialsPage } from './pages/CourseMaterialsPage';
+import { CourseInsightsPage } from './pages/CourseInsightsPage';
+import { TeacherWorkspacePage } from './pages/TeacherWorkspacePage';
 import { QuestionDetailPage } from './pages/QuestionDetailPage';
 import { QuestionListPage } from './pages/QuestionListPage';
 import { PointsPage } from './pages/PointsPage';
@@ -26,11 +30,18 @@ function Header() {
 
   useEffect(() => {
     if (!me) { setUnread(0); return; }
-    const load = () => api.unreadCount().then((r) => setUnread(r.count)).catch(() => undefined);
+    let active = true;
+    let generation = 0;
+    const load = () => {
+      const current = ++generation;
+      void api.unreadCount().then((r) => { if (active && current === generation) setUnread(r.count); }).catch(() => undefined);
+    };
     load();
     const timer = window.setInterval(load, 30_000);
-    return () => window.clearInterval(timer);
-  }, [me]);
+    const refreshUnread = () => load();
+    window.addEventListener('notifications:changed', refreshUnread);
+    return () => { active = false; window.clearInterval(timer); window.removeEventListener('notifications:changed', refreshUnread); };
+  }, [me?.id]);
 
   return (
     <header className="topbar">
@@ -38,8 +49,10 @@ function Header() {
       <nav aria-label="主导航">
         <Link to="/">问题</Link>
         {me && <Link to="/courses">课程</Link>}
+        {me && (me.role === 'TEACHER' || me.role === 'TA' || me.role === 'ADMIN') && <Link to="/teacher">教师工作台</Link>}
         <Link to="/leaderboard">排行榜</Link>
         {me && <Link to="/notifications">通知{unread > 0 && <span className="badge">{unread}</span>}</Link>}
+        {me?.role === 'ADMIN' && <Link to="/admin">管理后台</Link>}
       </nav>
       <div className="spacer" />
       {currentCourse && <Link className="course-context" to="/courses">{currentCourse.code} · {currentCourse.name}</Link>}
@@ -76,10 +89,15 @@ function AppLayout() {
       <Route path="/courses" element={<RequireAuth><CoursesPage /></RequireAuth>} />
       <Route path="/courses/:courseId/questions" element={<RequireAuth><CourseQuestionsPage /></RequireAuth>} />
       <Route path="/courses/:courseId/members" element={<RequireAuth><CourseMembersPage /></RequireAuth>} />
+      <Route path="/courses/:courseId/materials" element={<RequireAuth><CourseMaterialsPage /></RequireAuth>} />
+      <Route path="/courses/:courseId/insights" element={<RequireAuth><CourseInsightsPage /></RequireAuth>} />
+      <Route path="/teacher" element={<RequireAuth><TeacherWorkspacePage /></RequireAuth>} />
+      <Route path="/courses/:courseId/review" element={<RequireAuth><TeacherWorkspacePage /></RequireAuth>} />
       <Route path="/leaderboard" element={<LeaderboardPage />} />
       <Route path="/users/:userId" element={<RequireAuth><UserProfilePage /></RequireAuth>} />
       <Route path="/me/points" element={<RequireAuth><PointsPage /></RequireAuth>} />
       <Route path="/notifications" element={<RequireAuth><NotificationsPage /></RequireAuth>} />
+      <Route path="/admin" element={<RequireAuth><AdminPage /></RequireAuth>} />
       <Route path="*" element={<NotFoundPage />} />
     </Routes></main>
   </CourseProvider></AuthProvider>;
