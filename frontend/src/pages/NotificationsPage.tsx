@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api';
 import { EmptyState, ErrorState, LoadingState } from '../components/AsyncState';
@@ -17,6 +17,7 @@ export function NotificationsPage() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const opening = useRef(new Set<number>());
   const load = useCallback(async () => {
     setLoading(true);
     try { setResult(await api.notifications(page, PAGE_SIZE)); setError(''); }
@@ -25,6 +26,23 @@ export function NotificationsPage() {
   }, [page]);
   useEffect(() => { void load(); }, [load]);
   const notifyChanged = () => window.dispatchEvent(new Event('notifications:changed'));
+  /** 点标题打开通知即视为已读：乐观更新列表，不整页刷新（跳转马上发生）。 */
+  const openNotification = async (id: number) => {
+    if (opening.current.has(id)) return;
+    opening.current.add(id);
+    try {
+      await api.readNotification(id);
+      setResult((current) => current && {
+        ...current,
+        items: current.items.map((item) => item.id === id ? { ...item, read: true } : item),
+      });
+      notifyChanged();
+    } catch {
+      // 已读失败不影响跳转；列表仍显示未读，用户可以再用「标记已读」重试
+    } finally {
+      opening.current.delete(id);
+    }
+  };
   const markRead = async (id: number) => {
     setBusy(true); setError('');
     try { await api.readNotification(id); await load(); notifyChanged(); }
@@ -56,7 +74,7 @@ export function NotificationsPage() {
               <span className={item.read ? 'muted' : 'notification-unread'}>{item.read ? '已读' : '未读'}</span>
               <time className="muted" dateTime={item.createdAt}>{new Date(item.createdAt).toLocaleString('zh-CN')}</time>
             </div>
-            {canOpen ? <Link className="notification-title" to={target}>{item.title}</Link> : <strong className="notification-title">{item.title}</strong>}
+            {canOpen ? <Link className="notification-title" to={target} onClick={() => { void openNotification(item.id); }}>{item.title}</Link> : <strong className="notification-title">{item.title}</strong>}
             {!canOpen && <span className="muted">{item.accessible ? '此通知暂无可打开的页面。' : '关联内容已不可用，或你已失去访问权限。'}</span>}
           </div>
           {!item.read && <button disabled={busy} onClick={() => void markRead(item.id)}>标记已读</button>}

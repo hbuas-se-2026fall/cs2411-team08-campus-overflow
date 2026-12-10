@@ -4,7 +4,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { api, ApiError, NetworkError } from '../api';
 import { useAuth } from '../auth';
 import { ErrorState, LoadingState } from '../components/AsyncState';
-import type { Answer, Bounty, Comment, QuestionDetail, ReputationProfile } from '../types';
+import type { AiRun, AiRunStatus, Answer, Bounty, Comment, Me, QuestionDetail, ReputationProfile } from '../types';
 
 export function QuestionDetailPage() {
   const { id } = useParams();
@@ -197,7 +197,7 @@ function Detail({ questionId }: { questionId: number }) {
     {human.length === 0 && <p className="muted">暂无非 AI 参考回答。</p>}
     {human.slice(0, answerLimit).map(renderAnswer)}
     {human.length > answerLimit && <button onClick={() => setAnswerLimit((limit) => limit + 20)}>显示更多回答</button>}
-    <section className="panel"><h2>AI 参考</h2>{ai.length > 0 ? ai.map(renderAnswer) : <p className="muted">当前问题没有可展示的 AI 参考。AI 任务创建和状态查询接口尚未提供。</p>}</section>
+    <section className="panel"><h2>AI 参考</h2>{ai.map(renderAnswer)}<AiReference question={q} me={me} /></section>
     <RelatedQuestions questionId={q.id} />
     {me && <section className="answer-form">
       <h3>{editingId ? '编辑回答' : '写回答'}</h3>
@@ -228,6 +228,109 @@ function Detail({ questionId }: { questionId: number }) {
       }}>确认提交</button></div>
     </div></div>}
   </article></div>;
+}
+
+const AI_TERMINAL: AiRunStatus[] = ['SUCCEEDED', 'INSUFFICIENT_EVIDENCE', 'FAILED', 'CANCELLED'];
+const aiFinished = (status: AiRunStatus) => AI_TERMINAL.includes(status);
+
+/**
+ * AI 参考区：发起生成 → 轮询状态 → 提示审核。
+ * 关键约束（后端 B10）：生成是异步的，草稿必须经教师审核通过才发布成回答，
+ * 所以这里只能显示任务进度，不能承诺「点完就出现答案」。
+ */
+function AiReference({ question, me }: { question: QuestionDetail; me: Me | null }) {
+  const storageKey = me ? `aiRun:${me.id}:${question.id}` : '';
+  const [run, setRun] = useState<AiRun | null>(null);
+  const [error, setError] = useState('');
+  const [starting, setStarting] = useState(false);
+  const [restoring, setRestoring] = useState(true);
+  const [waited, setWaited] = useState(0);
+  const pending = useRef(false);
+  const alive = useRef(true);
+  const myRole = me?.courses.find((course) => course.id === question.course?.id)?.myRole;
+  const canReview = me?.role === 'ADMIN' || myRole === 'TEACHER' || myRole === 'TA';
+
+  // 刷新页面后接着看上次发起的任务（幂等键绑定问题版本，丢了 id 就无法再查）
+  useEffect(() => {
+    alive.current = true;
+    if (!storageKey) { setRestoring(false); return () => { alive.current = false; }; }
+    const saved = Number(localStorage.getItem(storageKey));
+    if (!Number.isSafeInteger(saved) || saved < 1) { setRestoring(false); return () => { alive.current = false; }; }
+    api.aiRun(saved).then((result) => {
+      if (alive.current) setRun(result);
+    }).catch(() => {
+      if (alive.current) localStorage.removeItem(storageKey);
+    }).finally(() => {
+      if (alive.current) setRestoring(false);
+    });
+    return () => { alive.current = false; };
+  }, [storageKey]);
+
+  useEffect(() => {
+    if (run && aiFinished(run.status) && storageKey) localStorage.removeItem(storageKey);
+  }, [run, storageKey]);
+
+  // 未终态时每 3 秒查一次；网络抖动保留当前状态，下个周期再试
+  useEffect(() => {
+    if (!run || aiFinished(run.status)) return;
+    const runId = run.id;
+    let active = true;
+    const timer = window.setInterval(() => {
+      api.aiRun(runId).then((latest) => {
+        if (active) setRun(latest);
+      }).catch(() => undefined);
+    }, 3000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [run?.id, run?.status]);
+
+  useEffect(() => {
+    if (!run || aiFinished(run.status)) return;
+    setWaited(0);
+    const timer = window.setInterval(() => setWaited((value) => value + 1), 1000);
+    return () => window.clearInterval(timer);
+  }, [run?.id, run?.status]);
+
+  const start = async () => {
+    if (pending.current || !me) return;
+    pending.current = true; setStarting(true); setError('');
+    try {
+      const created = await api.startAiRun(question.id);
+      if (!alive.current) return;
+      setRun(created);
+      if (storageKey) localStorage.setItem(storageKey, String(created.id));
+    } catch (reason) {
+      if (!alive.current) return;
+      const failure = reason as ApiError;
+      if (failure instanceof ApiError && failure.code === 'AI-4003') setError('只有课程内的问题可以使用 AI 生成。');
+      else if (failure instanceof ApiError && (failure.code === 'AI-4008' || failure.status === 409)) setError('这个问题当前版本已经发起过 AI 生成，同一版本不会重复生成；结果需要教师审核通过后才会显示。');
+      else setError(failure.message);
+    } finally {
+      pending.current = false;
+      if (alive.current) setStarting(false);
+    }
+  };
+
+  const running = starting || Boolean(run && !aiFinished(run.status));
+  const note = !run ? (me
+    ? 'AI 只依据本课程已发布的资料作答，生成结果要经教师审核通过才会显示在这里。'
+    : '登录后可以为本问题生成 AI 参考。')
+    : run.status === 'QUEUED' ? '已提交，等待 AI 开始处理…'
+      : run.status === 'RUNNING' ? `AI 正在检索课程资料并撰写参考…（已等待 ${waited} 秒）`
+        : run.status === 'SUCCEEDED' ? '草稿已生成并进入教师审核队列，审核通过后会显示在本区域。'
+          : run.status === 'INSUFFICIENT_EVIDENCE' ? '课程资料不足以支撑回答，已记录为「证据不足」任务交给教师处理。'
+            : run.status === 'FAILED' ? '本次生成失败（AI 服务或资料解析异常）。同一问题版本不能重复发起，需要时请联系课程教师处理。'
+              : '本次生成已取消。';
+
+  return <div className="ai-reference">
+    <p className={error ? 'error' : 'muted'} role={error ? 'alert' : undefined}>{error || note}</p>
+    {me && question.course && !run && !restoring && <button className="primary" disabled={starting} onClick={() => void start()}>
+      {starting ? '正在提交…' : '生成 AI 参考'}
+    </button>}
+    {running && <p className="muted">生成在后台进行，可以离开本页，稍后回来查看进度。</p>}
+    {run && !aiFinished(run.status) && <p className="muted">任务 #{run.id} · {run.status}</p>}
+    {canReview && run && (run.status === 'SUCCEEDED' || run.status === 'INSUFFICIENT_EVIDENCE')
+      && <p><Link to={`/courses/${run.courseId}/review`}>去教师工作台审核</Link></p>}
+  </div>;
 }
 
 function RelatedQuestions({ questionId }: { questionId: number }) {

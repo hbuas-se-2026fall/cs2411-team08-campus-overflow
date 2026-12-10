@@ -65,3 +65,31 @@ export interface Bounty {
   id: number; questionId: number; sponsorId: number; sponsorName: string; points: number; status: string;
   createdAt: string; expiresAt: string; winnerId?: number; answerId?: number;
 }
+
+/** AI 生成任务（B10/B14）：发起是异步的，结果先进审核队列，审核通过才发布成回答。 */
+export type AiRunStatus = 'QUEUED' | 'RUNNING' | 'SUCCEEDED' | 'INSUFFICIENT_EVIDENCE' | 'FAILED' | 'CANCELLED';
+
+export interface AiRun {
+  id: number; questionId: number; questionVersion: number; courseId: number; requesterId: number;
+  status: AiRunStatus; idempotencyKey: string; createdAt: string;
+}
+
+export type ReviewTaskStatus = 'OPEN' | 'IN_PROGRESS' | 'WAITING_INFO' | 'RESOLVED' | 'DISMISSED';
+export type ReviewTaskReason = 'AI_DRAFT' | 'INSUFFICIENT_EVIDENCE' | 'AI_FEEDBACK' | 'SOURCE_INVALID' | 'REPORT';
+
+export interface ReviewTask {
+  id: number; courseId: number; questionId: number; draftId?: number; runId?: number;
+  sourceType?: string; sourceId?: number; reason: ReviewTaskReason; priority: number;
+  status: ReviewTaskStatus; assigneeId?: number; version: number; comment?: string;
+  createdAt: string; updatedAt: string; resolvedAt?: string;
+}
+
+/** 审核详情：任务本体 + 草稿正文/引用/证据版本（无草稿的任务这几项为空）。 */
+export interface ReviewTaskDetail {
+  task: ReviewTask; draftContent?: string; citationsJson?: string; evidenceVersion?: string; draftStatus?: string;
+}
+
+export type ReviewAction = 'APPROVE' | 'EDIT_AND_APPROVE' | 'REJECT'
+  | 'HIDE' | 'RESTORE' | 'MODERATE_KEEP';
+
+export interface ReviewResult { taskId: number; status: ReviewTaskStatus; version: number; publishedAnswerId?: number }

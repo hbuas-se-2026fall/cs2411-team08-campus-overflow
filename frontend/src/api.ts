@@ -1,6 +1,7 @@
 import type {
-  AdminUser, Bounty, Course, CourseBudget, CourseMaterial, CourseMember, CourseRole, LeaderboardEntry, Me, Notification, Page, QuestionDetail,
-  QuestionSummary, ReputationLedgerEntry, ReputationProfile, SearchResult, UserProfile,
+  AdminUser, AiRun, Bounty, Course, CourseBudget, CourseMaterial, CourseMember, CourseRole, LeaderboardEntry, Me, Notification, Page, QuestionDetail,
+  QuestionSummary, ReputationLedgerEntry, ReputationProfile, ReviewAction, ReviewResult, ReviewTask, ReviewTaskDetail,
+  SearchResult, UserProfile,
 } from './types';
 
 /** 后端以 RFC 9457 Problem Details 返回错误，这里统一转成带业务码的异常。 */
@@ -174,4 +175,27 @@ export const api = {
   courseBudget: (courseId: number) => get<CourseBudget>(`/v1/courses/${courseId}/points-budget`),
   adjustCourseBudget: (courseId: number, delta: number, reason: string, commandId: string) =>
     request<{ courseId: number }>('POST', `/v1/admin/courses/${courseId}/budget-adjustments`, { delta, reason, commandId }),
+
+  // AI 生成：发起 → 轮询状态；结果不进回答，先落教师审核队列
+  startAiRun: (questionId: number) => request<AiRun>('POST', `/v1/questions/${questionId}/ai-runs`, {}),
+  aiRun: (runId: number, signal?: AbortSignal) => get<AiRun>(`/v1/ai-runs/${runId}`, signal),
+
+  // 教师审核队列
+  reviewQueue: (courseId: number, params: { status?: string; reason?: string; minPriority?: number; waitingHours?: number; page?: number; size?: number } = {}, signal?: AbortSignal) => {
+    const query = new URLSearchParams({ page: String(params.page ?? 1), size: String(params.size ?? 20) });
+    if (params.status) query.set('status', params.status);
+    if (params.reason) query.set('reason', params.reason);
+    if (params.minPriority !== undefined) query.set('minPriority', String(params.minPriority));
+    if (params.waitingHours !== undefined) query.set('waitingHours', String(params.waitingHours));
+    return get<Page<ReviewTask>>(`/v1/courses/${courseId}/review-tasks?${query}`, signal);
+  },
+  reviewTask: (taskId: number, signal?: AbortSignal) => get<ReviewTaskDetail>(`/v1/review-tasks/${taskId}`, signal),
+  claimReviewTask: (taskId: number, expectedVersion: number) =>
+    request<ReviewTask>('POST', `/v1/review-tasks/${taskId}/claim`, { expectedVersion }),
+  actOnReviewTask: (taskId: number, action: ReviewAction, expectedVersion: number, revisedContent?: string, comment?: string) =>
+    request<ReviewResult>('POST', `/v1/review-tasks/${taskId}/actions`, { action, expectedVersion, revisedContent, comment }),
+  requestReviewInfo: (taskId: number, expectedVersion: number, comment: string) =>
+    request<ReviewResult>('POST', `/v1/review-tasks/${taskId}/request-info`, { expectedVersion, comment }),
+  reopenReviewTask: (taskId: number, expectedVersion: number) =>
+    request<ReviewResult>('POST', `/v1/review-tasks/${taskId}/reopen`, { expectedVersion }),
 };
