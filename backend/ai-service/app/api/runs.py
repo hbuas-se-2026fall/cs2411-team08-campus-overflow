@@ -7,6 +7,7 @@ Java（业务主脑）经内部令牌调用本端点发起一次推理；本服�
 from __future__ import annotations
 
 import asyncio
+import logging
 
 from pydantic import BaseModel, Field
 
@@ -14,11 +15,13 @@ from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException
 
 from app.agent.graph import RunState, build_graph, execute
 from app.agent.llm import make_llm
-from app.agent.tools import JavaMcpTools
+from app.agent.tools import JavaMcpTools, report_failure
 from app.config import Settings
 from app.rag.embedder import DashScopeEmbedder, FallbackEmbedder, TfidfEmbedder
 from app.rag.store import QdrantChunkStore
 from app.schemas import CamelModel
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/ai-runs", tags=["ai-runs"])
 
@@ -69,11 +72,16 @@ async def start_run(req: RunRequest, background: BackgroundTasks,
         "actor_id": req.actor_id,
         "question_title": req.question_title,
     }
-    # 受理即返回：组件构造与推理全部在后台（E2 异步语义），异常由 execute 兜底回调 FAILED
+    # 受理即返回：组件构造与推理全部在后台（E2 异步语义），构造或推理失败均回调 FAILED
     background.add_task(_execute_run, state, settings)
     return RunAccepted(run_id=req.run_id)
 
 
 def _execute_run(state: RunState, settings: Settings) -> None:
-    compiled = _build_components(settings)
+    try:
+        compiled = _build_components(settings)
+    except Exception:
+        logger.exception("AI 组件初始化失败，回调 FAILED：run_id=%s", state["run_id"])
+        report_failure(settings.java_base_url, settings.internal_token, state["run_id"])
+        return
     asyncio.run(execute(compiled, state, settings.java_base_url, settings.internal_token))
