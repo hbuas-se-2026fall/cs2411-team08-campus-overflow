@@ -61,6 +61,14 @@ class AiRunServiceTest {
         public Optional<AiRun> findByIdempotencyKey(String key) {
             return db.values().stream().filter(r -> r.idempotencyKey().equals(key)).findFirst();
         }
+
+        @Override
+        public List<AiRun> findHistory(long questionId, long questionVersion, long requesterId) {
+            return db.values().stream()
+                    .filter(r -> r.questionId() == questionId && r.questionVersion() == questionVersion
+                            && r.requesterId() == requesterId)
+                    .toList();
+        }
     }
 
     private static class InMemoryDrafts implements AnswerDraftRepository {
@@ -150,6 +158,29 @@ class AiRunServiceTest {
         assertThat(view.idempotencyKey()).isEqualTo("10:1:100");
 
         // 同问题版本重复请求 → 幂等冲突
+        assertThatThrownBy(() -> service.enqueue(STUDENT, QUESTION)).isInstanceOf(ConflictException.class);
+    }
+
+    @Test
+    void enqueueAllowsRetryAfterFailureButNotAfterSuccess() {
+        InMemoryRuns runs = new InMemoryRuns();
+        AiRunService service = service(runs, new InMemoryDrafts(), new StubIdentity(), new StubQa());
+
+        long first = service.enqueue(STUDENT, QUESTION).id();
+        service.markRunning(first);
+        service.fail(first);
+
+        // 失败后可重试：放行，键带序号后缀
+        AiRunView retry = service.enqueue(STUDENT, QUESTION);
+        assertThat(retry.status()).isEqualTo("QUEUED");
+        assertThat(retry.idempotencyKey()).isEqualTo("10:1:100:r2");
+
+        // 重试任务进行中：再提交仍冲突
+        assertThatThrownBy(() -> service.enqueue(STUDENT, QUESTION)).isInstanceOf(ConflictException.class);
+
+        // 已产出（证据不足）同样是终态，不放行
+        service.markRunning(retry.id());
+        service.insufficientEvidence(retry.id());
         assertThatThrownBy(() -> service.enqueue(STUDENT, QUESTION)).isInstanceOf(ConflictException.class);
     }
 
