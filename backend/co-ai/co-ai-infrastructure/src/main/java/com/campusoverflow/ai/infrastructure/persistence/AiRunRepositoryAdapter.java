@@ -3,6 +3,7 @@ package com.campusoverflow.ai.infrastructure.persistence;
 import com.campusoverflow.ai.domain.AiRun;
 import com.campusoverflow.ai.domain.AiRunRepository;
 import com.campusoverflow.ai.domain.AiRunStatus;
+import java.util.List;
 import java.util.Optional;
 import org.springframework.stereotype.Repository;
 
@@ -32,5 +33,13 @@ public class AiRunRepositoryAdapter implements AiRunRepository {
     @Override
     public Optional<AiRun> findByIdempotencyKey(String key) {
         return jpa.findByIdempotencyKey(key).map(AiRunJpaEntity::toDomain);
+    }
+
+    @Override
+    public List<AiRun> findHistory(long questionId, long questionVersion, long requesterId) {
+        return jpa.findByQuestionIdAndQuestionVersionAndRequesterIdOrderByIdAsc(
+                questionId, questionVersion, requesterId).stream()
+                .map(AiRunJpaEntity::toDomain)
+                .toList();
     }
 }

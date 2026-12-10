@@ -7,6 +7,7 @@ Java（业务主脑）经内部令牌调用本端点发起一次推理；本服�
 from __future__ import annotations
 
 import asyncio
+import logging
 
 from pydantic import BaseModel, Field
 
@@ -14,13 +15,14 @@ from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException
 
 from app.agent.graph import RunState, build_graph, execute
 from app.agent.llm import make_llm
-from app.agent.tools import JavaMcpTools
+from app.agent.tools import JavaMcpTools, report_failure
 from app.config import Settings
 from app.rag.embedder import DashScopeEmbedder, FallbackEmbedder, TfidfEmbedder
 from app.rag.store import QdrantChunkStore
 from app.schemas import CamelModel
 
 router = APIRouter(prefix="/ai-runs", tags=["ai-runs"])
+logger = logging.getLogger(__name__)
 
 
 class RunRequest(CamelModel):
@@ -75,5 +77,12 @@ async def start_run(req: RunRequest, background: BackgroundTasks,
 
 
 def _execute_run(state: RunState, settings: Settings) -> None:
-    compiled = _build_components(settings)
+    # 组件构造（Qdrant/LLM/MCP 连接）也可能抛异常，必须在进入 execute() 之前兜住：
+    # 否则异常逃逸出后台任务，Java 侧永远收不到终态，任务会永久停在 RUNNING。
+    try:
+        compiled = _build_components(settings)
+    except Exception:
+        logger.exception("AI 组件初始化失败，回调 FAILED：run_id=%s", state["run_id"])
+        report_failure(settings.java_base_url, settings.internal_token, state["run_id"])
+        return
     asyncio.run(execute(compiled, state, settings.java_base_url, settings.internal_token))

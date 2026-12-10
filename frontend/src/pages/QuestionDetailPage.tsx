@@ -302,7 +302,7 @@ function AiReference({ question, me }: { question: QuestionDetail; me: Me | null
       if (!alive.current) return;
       const failure = reason as ApiError;
       if (failure instanceof ApiError && failure.code === 'AI-4003') setError('只有课程内的问题可以使用 AI 生成。');
-      else if (failure instanceof ApiError && (failure.code === 'AI-4008' || failure.status === 409)) setError('这个问题当前版本已经发起过 AI 生成，同一版本不会重复生成；结果需要教师审核通过后才会显示。');
+      else if (failure instanceof ApiError && (failure.code === 'AI-4008' || failure.status === 409)) setError('这个问题当前版本已经生成过参考、或上一次仍在处理中；等结果出来后可再试。');
       else setError(failure.message);
     } finally {
       pending.current = false;
@@ -311,6 +311,8 @@ function AiReference({ question, me }: { question: QuestionDetail; me: Me | null
   };
 
   const running = starting || Boolean(run && !aiFinished(run.status));
+  // 失败/取消属可重试终态：给用户一个就地重来的入口，不必刷新页面
+  const retryable = Boolean(run && (run.status === 'FAILED' || run.status === 'CANCELLED'));
   const note = !run ? (me
     ? 'AI 只依据本课程已发布的资料作答，生成结果要经教师审核通过才会显示在这里。'
     : '登录后可以为本问题生成 AI 参考。')
@@ -318,16 +320,17 @@ function AiReference({ question, me }: { question: QuestionDetail; me: Me | null
       : run.status === 'RUNNING' ? `AI 正在检索课程资料并撰写参考…（已等待 ${waited} 秒）`
         : run.status === 'SUCCEEDED' ? '草稿已生成并进入教师审核队列，审核通过后会显示在本区域。'
           : run.status === 'INSUFFICIENT_EVIDENCE' ? '课程资料不足以支撑回答，已记录为「证据不足」任务交给教师处理。'
-            : run.status === 'FAILED' ? '本次生成失败（AI 服务或资料解析异常）。同一问题版本不能重复发起，需要时请联系课程教师处理。'
-              : '本次生成已取消。';
+            : run.status === 'FAILED' ? '本次生成失败（AI 服务或资料解析异常），可以直接重新生成；如果反复失败，请确认课程资料已发布并联系任课教师。'
+              : '本次生成已取消，可以重新生成。';
 
   return <div className="ai-reference">
     <p className={error ? 'error' : 'muted'} role={error ? 'alert' : undefined}>{error || note}</p>
-    {me && question.course && !run && !restoring && <button className="primary" disabled={starting} onClick={() => void start()}>
-      {starting ? '正在提交…' : '生成 AI 参考'}
+    {me && question.course && !restoring && (!run || retryable) && <button className="primary" disabled={starting} onClick={() => void start()}>
+      {starting ? '正在提交…' : retryable ? '重新生成 AI 参考' : '生成 AI 参考'}
     </button>}
     {running && <p className="muted">生成在后台进行，可以离开本页，稍后回来查看进度。</p>}
     {run && !aiFinished(run.status) && <p className="muted">任务 #{run.id} · {run.status}</p>}
+    {retryable && <p className="muted">上次任务 #{run?.id} · {run?.status}</p>}
     {canReview && run && (run.status === 'SUCCEEDED' || run.status === 'INSUFFICIENT_EVIDENCE')
       && <p><Link to={`/courses/${run.courseId}/review`}>去教师工作台审核</Link></p>}
   </div>;

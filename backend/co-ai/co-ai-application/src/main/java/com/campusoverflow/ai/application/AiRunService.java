@@ -79,10 +79,17 @@ public class AiRunService {
         }
         requireMember(actor, courseId);
 
-        String key = questionId + ":" + question.version() + ":" + actor.userId();
-        if (runs.findByIdempotencyKey(key).isPresent()) {
-            throw new ConflictException("AI-4008", "该问题版本已发起过 AI 生成");
+        List<AiRun> history = runs.findHistory(questionId, question.version(), actor.userId());
+        String baseKey = questionId + ":" + question.version() + ":" + actor.userId();
+        for (AiRun prior : history) {
+            // 只有失败/取消允许重试：进行中重复提交是浪费，已产出或证据不足应当编辑问题/补资料。
+            if (!prior.status().retryable()) {
+                throw new ConflictException("AI-4008",
+                        "该问题版本已发起过 AI 生成（当前 " + prior.status() + "）");
+            }
         }
+        // 首次沿用 q:v:u 保持既有契约不变；重试追加 :r{n}，避免唯一键冲突又保留可追溯序号
+        String key = history.isEmpty() ? baseKey : baseKey + ":r" + (history.size() + 1);
 
         AiRun saved = runs.save(AiRun.enqueue(0, questionId, question.version(), courseId,
                 actor.userId(), key, clock.instant()));

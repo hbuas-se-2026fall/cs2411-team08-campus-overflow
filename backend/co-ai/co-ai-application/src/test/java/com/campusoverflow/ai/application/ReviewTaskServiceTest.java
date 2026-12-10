@@ -489,6 +489,14 @@ class ReviewTaskServiceTest {
         public Optional<AiRun> findByIdempotencyKey(String key) {
             return db.values().stream().filter(r -> r.idempotencyKey().equals(key)).findFirst();
         }
+
+        @Override
+        public List<AiRun> findHistory(long questionId, long questionVersion, long requesterId) {
+            return db.values().stream()
+                    .filter(r -> r.questionId() == questionId && r.questionVersion() == questionVersion
+                            && r.requesterId() == requesterId)
+                    .toList();
+        }
     }
 
     private static class StubChunks implements CourseChunkLookup {
