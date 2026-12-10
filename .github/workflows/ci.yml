@@ -45,7 +45,7 @@ jobs:
         run: mvn -B -f backend/pom.xml test
 
       # 阶段 3：领域层覆盖率门禁（全量）。阈值来自根 POM 的 domain.coverage.minimum=0.70，
-      # 适用于全部 4 个领域模块（identity / qa / reputation / discovery）；
+      # 适用于全部 5 个领域模块（identity / qa / reputation / discovery / ai）；
       # 各模块 pom 中的同名属性为历史显式覆盖，语义一致。
       - name: 覆盖率门禁（全量）
         run: mvn -B -f backend/pom.xml verify -DskipITs -Djacoco.skip=false
@@ -128,11 +128,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-          # 未启用 npm 缓存：frontend/ 下暂无 package-lock.json，而 setup-node 的 npm 缓存
-          # 需要锁文件定位缓存键；提交锁文件后可加 cache: npm（见 ADR-009 后续行动）。
+          # frontend/package-lock.json 已提交，启用 npm 缓存并以锁文件保证可复现安装
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
       - name: 安装依赖
         working-directory: frontend
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
       - name: 类型检查
         working-directory: frontend
         run: npm run typecheck
