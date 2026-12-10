@@ -29,9 +29,10 @@ class DuplicateCandidateServiceTest {
 
     private final B11Fixtures.InMemoryDuplicates candidates = new B11Fixtures.InMemoryDuplicates();
     private final B11Fixtures.StubDuplicateQuery queries = new B11Fixtures.StubDuplicateQuery();
+    private final B11Fixtures.StubMergeApi merges = new B11Fixtures.StubMergeApi();
     private final ManagingIdentity identity = new ManagingIdentity().manager(TEACHER.userId())
             .manager(OTHER_TEACHER.userId());
-    private final DuplicateCandidateService service = new DuplicateCandidateService(candidates, queries,
+    private final DuplicateCandidateService service = new DuplicateCandidateService(candidates, queries, merges,
             new TeachingAccessGuard(identity), Clock.fixed(NOW, ZoneOffset.UTC));
 
     @BeforeEach
@@ -129,14 +130,14 @@ class DuplicateCandidateServiceTest {
                 .isInstanceOf(BusinessRuleException.class).hasMessageContaining("1–720");
         assertThatThrownBy(() -> service.scan(COURSE, null, 500, TEACHER))
                 .isInstanceOf(BusinessRuleException.class).hasMessageContaining("1–200");
-        assertThatThrownBy(() -> service.list(COURSE, "MERGED", null, TEACHER))
-                .isInstanceOf(BusinessRuleException.class).hasMessageContaining("PENDING 或 DISMISSED");
+        assertThatThrownBy(() -> service.list(COURSE, "FOO", null, TEACHER))
+                .isInstanceOf(BusinessRuleException.class).hasMessageContaining("PENDING、DISMISSED 或 MERGED");
     }
 
     @Test
     void anonymousAndNonManagerAreRejected() {
         StubIdentity plain = new StubIdentity();
-        DuplicateCandidateService unmanaged = new DuplicateCandidateService(candidates, queries,
+        DuplicateCandidateService unmanaged = new DuplicateCandidateService(candidates, queries, merges,
                 new TeachingAccessGuard(plain), Clock.fixed(NOW, ZoneOffset.UTC));
 
         assertThatThrownBy(() -> service.scan(COURSE, null, null, null))

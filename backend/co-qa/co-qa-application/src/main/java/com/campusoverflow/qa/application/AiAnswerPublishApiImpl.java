@@ -47,14 +47,18 @@ public class AiAnswerPublishApiImpl implements AiAnswerPublishApi {
         Question question = questions.findById(cmd.questionId())
                 .orElseThrow(() -> new NotFoundException("QA-2004", "问题不存在"));
         Instant now = cmd.occurredAt();
-        Answer answer = answers.save(Answer.publishAiAssisted(question, cmd.reviewerId(),
-                MarkdownBody.ofAnswer(cmd.content()), now));
+        MarkdownBody body = MarkdownBody.ofAnswer(cmd.content());
+        // B14-1：来源由 co-ai 判定后随命令下发，这里只做映射——原文未改是「AI 参考」，教师改过是「AI 辅助」
+        Answer answer = answers.save(switch (cmd.origin()) {
+            case DRAFT_UNCHANGED -> Answer.publishAi(question, cmd.reviewerId(), body, now);
+            case REVIEWER_EDITED -> Answer.publishAiAssisted(question, cmd.reviewerId(), body, now);
+        });
         questions.adjustAnswerCount(cmd.questionId(), 1);
         events.publish(new AnswerSubmittedEvent(EventIds.next(), now, answer.id(), question.id(),
                 cmd.reviewerId(), question.authorId(), question.title().value()));
         listCache.invalidateAll();
         audit.record("AI_ANSWER_PUBLISHED", cmd.reviewerId(), "ANSWER", String.valueOf(answer.id()),
-                "aiDraft=" + cmd.aiDraftId());
+                "aiDraft=" + cmd.aiDraftId() + " source=" + answer.source());
         return answer.id();
     }
 }

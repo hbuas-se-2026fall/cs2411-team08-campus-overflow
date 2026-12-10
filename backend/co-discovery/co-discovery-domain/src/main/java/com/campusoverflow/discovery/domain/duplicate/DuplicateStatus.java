@@ -4,14 +4,15 @@ import com.campusoverflow.shared.domain.BusinessRuleException;
 import java.util.Locale;
 
 /**
- * 候选处置状态。
+ * 候选处置状态：PENDING → DISMISSED（教师判定不是重复）/ PENDING → MERGED（教师确认并完成合并）。
  *
- * <p>只定义 PENDING / DISMISSED：真正的「合并」要转移回答、投票与采纳关系，属 qa 聚合的职责，
- * 单独立批处理。这里不预留 MERGED，避免出现永远置不上的状态（YAGNI）。
+ * <p>两个终态都不可回退：忽略被重复扫描推翻会让教师每次处置都白做，
+ * 合并更不可逆（回答与投票已迁移到目标题）。MERGED 由 B13 引入，表示「已按该候选完成合并」。
  */
 public enum DuplicateStatus {
     PENDING,
-    DISMISSED;
+    DISMISSED,
+    MERGED;
 
     public static DuplicateStatus of(String raw) {
         if (raw == null || raw.isBlank()) {
@@ -20,7 +21,7 @@ public enum DuplicateStatus {
         try {
             return valueOf(raw.trim().toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException e) {
-            throw new BusinessRuleException("DIS-1009", "候选状态只能是 PENDING 或 DISMISSED");
+            throw new BusinessRuleException("DIS-1009", "候选状态只能是 PENDING、DISMISSED 或 MERGED");
         }
     }
 }

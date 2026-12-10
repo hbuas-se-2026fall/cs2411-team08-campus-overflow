@@ -64,6 +64,20 @@ class AnswerTest {
         assertThat(a.id()).isNull();
     }
 
+    /** B14-1：教师原样发布草稿时来源是 AI（进「AI 参考」区），作者仍记审核教师。 */
+    @Test
+    void publishAiKeepsModelContentUnderAiSource() {
+        Question q = QuestionTest.persistedQuestion();
+        Answer a = Answer.publishAi(q, teacher.userId(),
+                MarkdownBody.ofAnswer("模型原文未改的答案正文"), QuestionTest.NOW);
+
+        assertThat(a.source()).isEqualTo(AnswerSource.AI);
+        assertThat(a.authorId()).isEqualTo(teacher.userId());
+        assertThat(a.questionId()).isEqualTo(q.id());
+        assertThat(a.score()).isZero();
+        assertThat(a.version()).isZero();
+    }
+
     @Test
     void publishAiAssistedStillRequiresOpenQuestion() {
         Question q = QuestionTest.persistedQuestion();

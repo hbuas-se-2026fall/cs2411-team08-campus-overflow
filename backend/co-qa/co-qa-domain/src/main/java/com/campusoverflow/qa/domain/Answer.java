@@ -70,10 +70,24 @@ public class Answer {
      * 不改动 {@link #submit} 的既有行为，也不在草稿阶段产生任何奖励。
      */
     public static Answer publishAiAssisted(Question question, long reviewerId, MarkdownBody body, Instant now) {
+        return publishFromAi(question, reviewerId, body, AnswerSource.AI_ASSISTED, now);
+    }
+
+    /**
+     * B14-1：教师原样发布 AI 草稿（正文未改）的回答，source=AI。
+     * 与 {@link #publishAiAssisted} 的唯一差别是来源标记：本文本真身是模型输出，
+     * 前端据此把回答放进「AI 参考」区并禁用人工奖励操作；作者仍记为审核教师（承担内容责任）。
+     */
+    public static Answer publishAi(Question question, long reviewerId, MarkdownBody body, Instant now) {
+        return publishFromAi(question, reviewerId, body, AnswerSource.AI, now);
+    }
+
+    /** 来源标记只由上面两个工厂决定，避免调用方随意构造 AI 来源。 */
+    private static Answer publishFromAi(Question question, long reviewerId, MarkdownBody body,
+                                        AnswerSource source, Instant now) {
         Objects.requireNonNull(question, "question 不能为空");
         question.ensureOpenForAnswers();
-        return new Answer(null, question.id(), reviewerId, body, AnswerSource.AI_ASSISTED, 0, null,
-                now, now, null, 0);
+        return new Answer(null, question.id(), reviewerId, body, source, 0, null, now, now, null, 0);
     }
 
     /** 旧调用点兼容：历史数据一律视为人工回答。 */

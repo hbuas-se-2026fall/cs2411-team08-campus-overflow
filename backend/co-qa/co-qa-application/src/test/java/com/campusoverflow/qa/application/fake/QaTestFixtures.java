@@ -26,6 +26,8 @@ import com.campusoverflow.qa.domain.TagRepository;
 import com.campusoverflow.qa.domain.TargetType;
 import com.campusoverflow.qa.domain.Vote;
 import com.campusoverflow.qa.domain.VoteRepository;
+import com.campusoverflow.qa.domain.merge.QuestionMergeRecord;
+import com.campusoverflow.qa.domain.merge.QuestionMergeRepository;
 import com.campusoverflow.shared.audit.AuditTrail;
 import com.campusoverflow.shared.event.IntegrationEvent;
 import com.campusoverflow.shared.event.IntegrationEventPublisher;
@@ -62,6 +64,11 @@ public final class QaTestFixtures {
         @Override
         public Optional<Question> findById(long id) {
             return Optional.ofNullable(store.get(id));
+        }
+
+        @Override
+        public Optional<Question> findByIdForUpdate(long id) {
+            return findById(id);
         }
 
         @Override
@@ -138,6 +145,24 @@ public final class QaTestFixtures {
         @Override
         public List<EndorsementLog> findByAnswer(long answerId) {
             return saved.stream().filter(l -> l.answerId() == answerId).toList();
+        }
+    }
+
+    public static class InMemoryQuestionMerges implements QuestionMergeRepository {
+        private final Map<Long, QuestionMergeRecord> bySource = new LinkedHashMap<>();
+
+        @Override
+        public Optional<QuestionMergeRecord> findBySourceQuestion(long sourceQuestionId) {
+            return Optional.ofNullable(bySource.get(sourceQuestionId));
+        }
+
+        @Override
+        public void save(QuestionMergeRecord record) {
+            bySource.put(record.sourceQuestionId(), record);
+        }
+
+        public int size() {
+            return bySource.size();
         }
     }
 

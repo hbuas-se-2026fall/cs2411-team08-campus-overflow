@@ -25,6 +25,7 @@ import com.campusoverflow.ai.domain.ReportRepository;
 import com.campusoverflow.ai.domain.ReportStatus;
 import com.campusoverflow.ai.domain.ReportTargetType;
 import com.campusoverflow.identity.api.IdentityApi;
+import com.campusoverflow.qa.api.AiAnswerOrigin;
 import com.campusoverflow.qa.api.AiAnswerPublishApi;
 import com.campusoverflow.qa.api.AiAnswerPublishCommand;
 import com.campusoverflow.shared.domain.BusinessRuleException;
@@ -108,6 +109,7 @@ class ReviewTaskServiceTest {
         assertThat(cmd.reviewerId()).isEqualTo(TEACHER.userId());
         assertThat(cmd.questionId()).isEqualTo(QUESTION);
         assertThat(cmd.content()).isEqualTo("教师修订后的正文");
+        assertThat(cmd.origin()).isEqualTo(AiAnswerOrigin.REVIEWER_EDITED);
         assertThat(cmd.aiDraftId()).isEqualTo(f.draftIdOf(taskId));
         assertThat(cmd.occurredAt()).isEqualTo(NOW);
         assertThat(f.tasks.revisions).hasSize(1);
@@ -126,7 +128,23 @@ class ReviewTaskServiceTest {
         f.service.claim(TEACHER, taskId, 0L);
         f.service.act(TEACHER, taskId, new ReviewActionCommand(ReviewActionType.APPROVE, 1L, null, null));
         assertThat(f.publish.commands.get(0).content()).isEqualTo("AI 草稿正文");
+        assertThat(f.publish.commands.get(0).origin()).isEqualTo(AiAnswerOrigin.DRAFT_UNCHANGED);
         assertThat(f.tasks.revisions.get(0).revisedContent()).isEqualTo("AI 草稿正文");
+    }
+
+    /** B14-1：编辑器往返只改换行/行尾空格，不该被当成教师修订，否则 AI 参考区又会空掉。 */
+    @Test
+    void editAndApproveWithOnlyWhitespaceDifferenceStaysAiSource() {
+        Fixture f = new Fixture();
+        long taskId = f.prepareDraftTask("[1]");
+        f.service.claim(TEACHER, taskId, 0L);
+
+        f.service.act(TEACHER, taskId,
+                new ReviewActionCommand(ReviewActionType.EDIT_AND_APPROVE, 1L, "AI 草稿正文  \r\n", "没改内容"));
+
+        AiAnswerPublishCommand cmd = f.publish.commands.get(0);
+        assertThat(cmd.origin()).isEqualTo(AiAnswerOrigin.DRAFT_UNCHANGED);
+        assertThat(cmd.content()).isEqualTo("AI 草稿正文  \r\n");   // 正文原样下发，来源另标
     }
 
     @Test

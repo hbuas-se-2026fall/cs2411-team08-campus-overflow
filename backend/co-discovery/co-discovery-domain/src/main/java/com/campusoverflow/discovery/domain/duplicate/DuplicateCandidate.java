@@ -1,14 +1,15 @@
 package com.campusoverflow.discovery.domain.duplicate;
 
 import com.campusoverflow.shared.domain.BusinessRuleException;
+import com.campusoverflow.shared.domain.ConflictException;
 import java.time.Instant;
 import java.util.List;
 
 /**
  * 重复问题候选：(课程, 源问题, 目标问题) 唯一，源 ID 恒小于目标 ID，保证同一对问题只有一条记录。
  *
- * <p>状态机只有一个有效迁移 PENDING → DISMISSED；重复扫描只刷新相似度与证据，不把已忽略的候选唤回，
- * 否则教师每次忽略都会被下一次扫描推翻。
+ * <p>状态机有两个终态迁移 PENDING → DISMISSED / PENDING → MERGED；重复扫描只刷新相似度与证据，
+ * 不把已处置的候选唤回，否则教师每次处置都会被下一次扫描推翻。
  */
 public class DuplicateCandidate {
 
@@ -69,17 +70,41 @@ public class DuplicateCandidate {
                 newSharedTags, status, detectedAt, handledBy, handledAt);
     }
 
-    /** 忽略候选；已忽略时保持首次处置人与时间为准（幂等）。 */
+    /** 忽略候选；已忽略时保持首次处置人与时间为准（幂等）。已合并的候选不能再被忽略。 */
     public DuplicateCandidate dismiss(long operatorId, Instant now) {
         if (status == DuplicateStatus.DISMISSED) {
             return this;
+        }
+        if (status == DuplicateStatus.MERGED) {
+            throw new ConflictException("DIS-1012", "该候选已完成合并，不能再忽略");
         }
         return new DuplicateCandidate(id, courseId, sourceQuestionId, targetQuestionId, similarity,
                 sharedTags, DuplicateStatus.DISMISSED, detectedAt, operatorId, now);
     }
 
+    /**
+     * 标记候选已合并；已合并时保持首次处置人与时间（幂等），已忽略时拒绝。
+     *
+     * <p>只有 PENDING 才能走到合并：忽略是教师的明确判断，事后仍可人工合并问题，
+     * 但那是另一条入口，不能借候选状态「翻案」。
+     */
+    public DuplicateCandidate markMerged(long operatorId, Instant now) {
+        if (status == DuplicateStatus.MERGED) {
+            return this;
+        }
+        if (status == DuplicateStatus.DISMISSED) {
+            throw new ConflictException("DIS-1012", "该候选已被忽略，不能合并");
+        }
+        return new DuplicateCandidate(id, courseId, sourceQuestionId, targetQuestionId, similarity,
+                sharedTags, DuplicateStatus.MERGED, detectedAt, operatorId, now);
+    }
+
     public boolean pending() {
         return status == DuplicateStatus.PENDING;
+    }
+
+    public boolean merged() {
+        return status == DuplicateStatus.MERGED;
     }
 
     public boolean belongsTo(long expectedCourseId) {

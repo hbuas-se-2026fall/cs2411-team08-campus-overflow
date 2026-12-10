@@ -7,6 +7,7 @@ import com.campusoverflow.qa.api.event.AnswerSubmittedEvent;
 import com.campusoverflow.qa.api.event.ContentModerationAppliedEvent;
 import com.campusoverflow.qa.api.event.ContentDeletedEvent;
 import com.campusoverflow.qa.api.event.QuestionEditedEvent;
+import com.campusoverflow.qa.api.event.QuestionMergedEvent;
 import com.campusoverflow.qa.api.event.QuestionPostedEvent;
 import com.campusoverflow.qa.api.event.VoteCastEvent;
 import com.campusoverflow.reputation.api.event.BountyAwardedEvent;
@@ -51,8 +52,7 @@ public class SearchIndexProjector {
 
     @EventListener
     @Transactional
-    public void on(QuestionEditedEvent e) {
-        if (!firstTime(e)) {
+    public void on(QuestionEditedEvent e) {        if (!firstTime(e)) {
             return;
         }
         index.updateText(e.questionId(), e.title(), e.plainText(), e.tags(), e.occurredAt());
@@ -65,6 +65,16 @@ public class SearchIndexProjector {
             return;
         }
         index.adjustAnswerCount(e.questionId(), 1, e.occurredAt());
+    }
+
+    /** 合并后的源题退出搜索：回答已迁到目标题，源题再被搜到只会把人引到空页面。 */
+    @EventListener
+    @Transactional
+    public void on(QuestionMergedEvent e) {
+        if (!firstTime(e)) {
+            return;
+        }
+        index.markDeleted(e.sourceQuestionId());
     }
 
     @EventListener

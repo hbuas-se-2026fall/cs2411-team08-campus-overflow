@@ -4,6 +4,7 @@ import com.campusoverflow.discovery.domain.duplicate.DuplicateCandidate;
 import com.campusoverflow.discovery.domain.duplicate.DuplicateCandidateRepository;
 import com.campusoverflow.discovery.domain.duplicate.DuplicateStatus;
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
@@ -45,6 +46,11 @@ public class DuplicateCandidateRepositoryAdapter implements DuplicateCandidateRe
         entity.setHandledBy(candidate.handledBy());
         entity.setHandledAt(candidate.handledAt());
         return toDomain(jpa.save(entity));
+    }
+
+    @Override
+    public int markMerged(long candidateId, long operatorId, Instant now) {
+        return jpa.markMerged(candidateId, operatorId, now);
     }
 
     private static String joinTags(List<String> tags) {

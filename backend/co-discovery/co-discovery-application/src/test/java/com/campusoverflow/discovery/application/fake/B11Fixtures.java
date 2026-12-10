@@ -2,12 +2,16 @@ package com.campusoverflow.discovery.application.fake;
 
 import com.campusoverflow.discovery.application.DuplicateCandidateView;
 import com.campusoverflow.discovery.application.port.DuplicateQueryPort;
+import com.campusoverflow.discovery.application.port.DuplicateQueryPort.ProjectedQuestion;
 import com.campusoverflow.discovery.domain.duplicate.DuplicateCandidate;
 import com.campusoverflow.discovery.domain.duplicate.DuplicateCandidateRepository;
 import com.campusoverflow.discovery.domain.duplicate.DuplicateStatus;
 import com.campusoverflow.discovery.domain.duplicate.QuestionProfile;
 import com.campusoverflow.discovery.domain.weekly.WeeklyReport;
 import com.campusoverflow.discovery.domain.weekly.WeeklyReportRepository;
+import com.campusoverflow.qa.api.MergeQuestionsApi;
+import com.campusoverflow.qa.api.MergeQuestionsApi.MergeQuestionsCommand;
+import com.campusoverflow.qa.api.MergeQuestionsApi.MergeResult;
 import com.campusoverflow.qa.api.QaActivityApi;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -101,6 +105,17 @@ public final class B11Fixtures {
             return saved;
         }
 
+        /** 模拟条件更新：只有 PENDING 才会被改成 MERGED，返回受影响行数。 */
+        @Override
+        public int markMerged(long candidateId, long operatorId, Instant now) {
+            DuplicateCandidate candidate = store.get(candidateId);
+            if (candidate == null || !candidate.pending()) {
+                return 0;
+            }
+            store.put(candidateId, candidate.markMerged(operatorId, now));
+            return 1;
+        }
+
         public DuplicateStatus statusOf(long id) {
             DuplicateCandidate candidate = store.get(id);
             return candidate == null ? null : candidate.status();
@@ -111,6 +126,7 @@ public final class B11Fixtures {
     public static class StubDuplicateQuery implements DuplicateQueryPort {
         public final List<QuestionProfile> profiles = new ArrayList<>();
         public final List<DuplicateCandidateView> views = new ArrayList<>();
+        public final Map<Long, ProjectedQuestion> projected = new LinkedHashMap<>();
         public Instant queriedSince;
         public DuplicateStatus lastStatus;
         public int lastLimit;
@@ -125,6 +141,17 @@ public final class B11Fixtures {
             return this;
         }
 
+        /** 投影里登记一个问题；不登记即视为「不存在或不可见」。 */
+        public StubDuplicateQuery projected(long questionId, Long courseId, boolean bountyOpen) {
+            projected.put(questionId, new ProjectedQuestion(courseId, bountyOpen));
+            return this;
+        }
+
+        @Override
+        public Optional<ProjectedQuestion> findProjected(long questionId) {
+            return Optional.ofNullable(projected.get(questionId));
+        }
+
         @Override
         public List<QuestionProfile> loadProfiles(long courseId, Instant since) {
             queriedSince = since;
@@ -136,6 +163,36 @@ public final class B11Fixtures {
             lastStatus = status;
             lastLimit = limit;
             return views.stream().filter(view -> view.status().equals(status.name())).limit(limit).toList();
+        }
+    }
+
+    /** 桩：记录合并调用并按预设返回；未预设时回显命令行参数并给一组固定统计。 */
+    public static class StubMergeApi implements MergeQuestionsApi {
+        public final List<MergeQuestionsCommand> calls = new ArrayList<>();
+        public MergeResult next;
+        public RuntimeException failure;
+
+        public StubMergeApi returning(MergeResult result) {
+            this.next = result;
+            return this;
+        }
+
+        public StubMergeApi failing(RuntimeException error) {
+            this.failure = error;
+            return this;
+        }
+
+        @Override
+        public MergeResult merge(MergeQuestionsCommand command) {
+            calls.add(command);
+            if (failure != null) {
+                throw failure;
+            }
+            if (next != null) {
+                return next;
+            }
+            return new MergeResult(command.sourceQuestionId(), command.targetQuestionId(),
+                    2, 3, 1, 1, false);
         }
     }
 }

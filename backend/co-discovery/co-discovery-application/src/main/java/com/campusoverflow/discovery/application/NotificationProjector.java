@@ -15,6 +15,7 @@ import com.campusoverflow.qa.api.event.AnswerEndorsementRevokedEvent;
 import com.campusoverflow.qa.api.event.AnswerSubmittedEvent;
 import com.campusoverflow.qa.api.event.AnswerUnacceptedEvent;
 import com.campusoverflow.qa.api.event.CommentPostedEvent;
+import com.campusoverflow.qa.api.event.QuestionMergedEvent;
 import com.campusoverflow.reputation.api.event.BadgeAwardedEvent;
 import com.campusoverflow.reputation.api.event.BountyAwardedEvent;
 import java.util.Set;
@@ -105,6 +106,18 @@ public class NotificationProjector {
     public void on(BadgeAwardedEvent e) {
         notify(e.userId(), NotificationType.BADGE_AWARDED, "获得新徽章：" + e.badgeName(),
                 "/users/" + e.userId() + "/reputation", e.eventId(), e.occurredAt());
+    }
+
+    /**
+     * 合并通知只发给源题作者：他是「自己的问题被并走」的唯一相关方。
+     * 目标题作者与原题回答者不通知——回答是整段搬过去的，重复通知只会制造噪声。
+     */
+    @EventListener
+    @Transactional
+    public void on(QuestionMergedEvent e) {
+        notify(e.sourceAuthorId(), NotificationType.QUESTION_MERGED,
+                "你的问题已合并到 #" + e.targetQuestionId() + "，回答与投票已一并迁移",
+                "/questions/" + e.targetQuestionId(), e.eventId(), e.occurredAt());
     }
 
     private void notify(long recipientId, NotificationType type, String title, String link, String eventId,
