@@ -67,6 +67,15 @@ export interface Bounty {
 }
 
 /** AI 生成任务（B10/B14）：发起是异步的，结果先进审核队列，审核通过才发布成回答。 */
+/** AI 生成计费额度：每个问题前 3 次免费，之后每次 5 积分。 */
+export interface AiQuota {
+  questionId: number;
+  usedAttempts: number;
+  freeRemaining: number;
+  nextCost: number;
+  pointsBalance: number;
+}
+
 export type AiRunStatus = 'QUEUED' | 'RUNNING' | 'SUCCEEDED' | 'INSUFFICIENT_EVIDENCE' | 'FAILED' | 'CANCELLED';
 
 export interface AiRun {

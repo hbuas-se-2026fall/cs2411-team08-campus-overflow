@@ -13,7 +13,9 @@ public enum ReputationReason {
     QUESTION_VOTE("问题被投票", Currency.REPUTATION),
     ANSWER_VOTE("回答被投票", Currency.REPUTATION),
     BOUNTY_AWARDED("赢得悬赏", Currency.REPUTATION),
-    ANSWER_ENDORSED("教师认证", Currency.POINTS);
+    ANSWER_ENDORSED("教师认证", Currency.POINTS),
+    /** AI 参考生成计费：每个问题前 N 次免费，之后每次扣减可用积分。 */
+    AI_GENERATION_SPENT("AI 参考生成扣费", Currency.POINTS);
 
     /** 账本的两种货币，新增事由时只需指定币种，无需改动分支判断（OCP）。 */
     public enum Currency {

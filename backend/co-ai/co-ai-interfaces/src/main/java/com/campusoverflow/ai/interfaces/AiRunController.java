@@ -1,6 +1,7 @@
 package com.campusoverflow.ai.interfaces;
 
 import com.campusoverflow.ai.application.AiInferenceClient;
+import com.campusoverflow.ai.application.AiQuotaView;
 import com.campusoverflow.ai.application.AiRunService;
 import com.campusoverflow.ai.application.AiRunView;
 import com.campusoverflow.ai.application.ReviewTaskService;
@@ -58,6 +59,12 @@ public class AiRunController {
             throw e;
         }
         return ResponseEntity.accepted().body(view);
+    }
+
+    @Operation(summary = "查询 AI 生成计费额度（前 3 次免费，之后每次 5 积分）")
+    @GetMapping("/api/v1/questions/{questionId}/ai-runs/quota")
+    public AiQuotaView quota(@Parameter(hidden = true) Actor actor, @PathVariable long questionId) {
+        return runs.quota(actor, questionId);
     }
 
     @Operation(summary = "查询 AI 任务状态（请求者本人或课程教师/管理员）")

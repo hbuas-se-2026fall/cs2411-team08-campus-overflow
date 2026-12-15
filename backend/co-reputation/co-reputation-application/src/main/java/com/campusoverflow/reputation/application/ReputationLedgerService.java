@@ -70,6 +70,11 @@ public class ReputationLedgerService {
         return true;
     }
 
+    /** 查询指定来源事件是否已记账；供跨上下文扣费幂等复用，不发布事件也不改余额。 */
+    public boolean exists(String sourceEventId, long userId, ReputationReason reason) {
+        return ledger.exists(sourceEventId, userId, reason);
+    }
+
     /**
      * 撤销冲正：反查原流水，只追加一条相反流水并记录 reversesEventId，绝不修改或删除原流水。
      * 徽章属于历史成就，不随撤销撤回（D4）。

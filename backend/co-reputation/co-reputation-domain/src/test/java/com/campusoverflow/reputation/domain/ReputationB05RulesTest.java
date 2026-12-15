@@ -35,9 +35,10 @@ class ReputationB05RulesTest {
     @Test
     void reasonCurrencySeparatesReputationFromPoints() {
         assertThat(ReputationReason.ANSWER_ENDORSED.isPoints()).isTrue();
+        assertThat(ReputationReason.AI_GENERATION_SPENT.isPoints()).isTrue();
         assertThat(ReputationReason.ANSWER_ACCEPTED.isPoints()).isFalse();
         assertThat(ReputationReason.namesOf(ReputationReason.Currency.POINTS))
-                .containsExactly("ANSWER_ENDORSED");
+                .containsExactly("ANSWER_ENDORSED", "AI_GENERATION_SPENT");
         assertThat(ReputationReason.namesOf(ReputationReason.Currency.REPUTATION))
                 .containsExactly("ANSWER_ACCEPTED", "QUESTION_VOTE", "ANSWER_VOTE", "BOUNTY_AWARDED");
     }

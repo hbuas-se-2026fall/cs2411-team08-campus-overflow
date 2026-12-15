@@ -42,4 +42,9 @@ public class AiRunRepositoryAdapter implements AiRunRepository {
                 .map(AiRunJpaEntity::toDomain)
                 .toList();
     }
+
+    @Override
+    public long countByQuestionAndRequester(long questionId, long requesterId) {
+        return jpa.countByQuestionIdAndRequesterId(questionId, requesterId);
+    }
 }
