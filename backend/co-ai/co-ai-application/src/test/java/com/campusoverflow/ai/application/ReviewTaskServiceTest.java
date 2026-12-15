@@ -497,6 +497,13 @@ class ReviewTaskServiceTest {
                             && r.requesterId() == requesterId)
                     .toList();
         }
+
+        @Override
+        public long countByQuestionAndRequester(long questionId, long requesterId) {
+            return db.values().stream()
+                    .filter(r -> r.questionId() == questionId && r.requesterId() == requesterId)
+                    .count();
+        }
     }
 
     private static class StubChunks implements CourseChunkLookup {

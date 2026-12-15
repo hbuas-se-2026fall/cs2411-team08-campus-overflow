@@ -2,6 +2,7 @@ package com.campusoverflow.ai.interfaces;
 
 import com.campusoverflow.ai.application.AiInferenceClient;
 import com.campusoverflow.ai.application.MaterialService;
+import com.campusoverflow.ai.application.MaterialUploadService;
 import com.campusoverflow.ai.application.MaterialView;
 import com.campusoverflow.shared.page.PageRequest;
 import com.campusoverflow.shared.page.PageResult;
@@ -12,13 +13,17 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.NotBlank;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
+import java.io.IOException;
 
 /** 课程资料 REST 端点（默认 authenticated；细粒度授权在应用层做）。 */
 @Tag(name = "课程资料 Course Materials")
@@ -27,10 +32,28 @@ public class MaterialController {
 
     private final MaterialService materials;
     private final AiInferenceClient inference;
+    private final MaterialUploadService uploads;
 
-    public MaterialController(MaterialService materials, AiInferenceClient inference) {
+    public MaterialController(MaterialService materials, AiInferenceClient inference,
+                              MaterialUploadService uploads) {
         this.materials = materials;
         this.inference = inference;
+        this.uploads = uploads;
+    }
+
+    @Operation(summary = "教师端上传资料文件（Markdown/Word）：写入受控存储并注册、派发解析")
+    @PostMapping(value = "/api/v1/courses/{courseId}/materials/upload",
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<Map<String, Object>> uploadFile(@Parameter(hidden = true) Actor actor,
+                                                          @PathVariable long courseId,
+                                                          @RequestPart("file") MultipartFile file,
+                                                          @RequestParam("title") String title) throws IOException {
+        MaterialView view = uploads.upload(actor, courseId, title,
+                file.getOriginalFilename(), file.getBytes());
+        return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
+                "id", view.id(),
+                "title", view.title(),
+                "status", view.status()));
     }
 
     @Operation(summary = "注册资料版本（元数据；二进制另行走受控存储）")

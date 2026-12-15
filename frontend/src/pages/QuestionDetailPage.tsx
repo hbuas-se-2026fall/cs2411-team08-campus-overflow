@@ -242,6 +242,7 @@ function AiReference({ question, me }: { question: QuestionDetail; me: Me | null
   const storageKey = me ? `aiRun:${me.id}:${question.id}` : '';
   const [run, setRun] = useState<AiRun | null>(null);
   const [error, setError] = useState('');
+  const [quota, setQuota] = useState<Awaited<ReturnType<typeof api.aiRunQuota>> | null>(null);
   const [starting, setStarting] = useState(false);
   const [restoring, setRestoring] = useState(true);
   const [waited, setWaited] = useState(0);
@@ -265,6 +266,13 @@ function AiReference({ question, me }: { question: QuestionDetail; me: Me | null
     });
     return () => { alive.current = false; };
   }, [storageKey]);
+
+  // 计费口径：前 3 次免费、之后每次 5 积分；登录后拉取以免按钮文案误导
+  const loadQuota = useCallback(() => {
+    if (!me || !question.course) { setQuota(null); return; }
+    api.aiRunQuota(question.id).then(setQuota).catch(() => undefined);
+  }, [me, question.id, question.course]);
+  useEffect(() => { loadQuota(); }, [loadQuota]);
 
   useEffect(() => {
     if (run && aiFinished(run.status) && storageKey) localStorage.removeItem(storageKey);
@@ -298,11 +306,12 @@ function AiReference({ question, me }: { question: QuestionDetail; me: Me | null
       if (!alive.current) return;
       setRun(created);
       if (storageKey) localStorage.setItem(storageKey, String(created.id));
+      loadQuota();
     } catch (reason) {
       if (!alive.current) return;
       const failure = reason as ApiError;
       if (failure instanceof ApiError && failure.code === 'AI-4003') setError('只有课程内的问题可以使用 AI 生成。');
-      else if (failure instanceof ApiError && (failure.code === 'AI-4008' || failure.status === 409)) setError('这个问题当前版本已经生成过参考、或上一次仍在处理中；等结果出来后可再试。');
+      else if (failure instanceof ApiError && failure.code === 'REP-1002') setError('积分不足：每个问题前 3 次免费，之后每次需 5 积分。请先获取积分（回答/被采纳等方式）后重试。');
       else setError(failure.message);
     } finally {
       pending.current = false;
@@ -323,10 +332,18 @@ function AiReference({ question, me }: { question: QuestionDetail; me: Me | null
             : run.status === 'FAILED' ? '本次生成失败（AI 服务或资料解析异常），可以直接重新生成；如果反复失败，请确认课程资料已发布并联系任课教师。'
               : '本次生成已取消，可以重新生成。';
 
+  // 计费口径提示：前 3 次免费，之后每次 5 积分；余额与剩余免费次数都来自后端额度接口
+  const quotaHint = !quota ? '' : quota.freeRemaining > 0
+    ? `本题已生成 ${quota.usedAttempts} 次，剩余 ${quota.freeRemaining} 次免费。`
+    : `本题已用完 3 次免费额度，后续每次 ${quota.nextCost} 积分，当前余额 ${quota.pointsBalance}。`;
+
   return <div className="ai-reference">
     <p className={error ? 'error' : 'muted'} role={error ? 'alert' : undefined}>{error || note}</p>
+    {quotaHint && !error && <p className="muted">{quotaHint}</p>}
     {me && question.course && !restoring && (!run || retryable) && <button className="primary" disabled={starting} onClick={() => void start()}>
-      {starting ? '正在提交…' : retryable ? '重新生成 AI 参考' : '生成 AI 参考'}
+      {starting ? '正在提交…' : retryable
+        ? quota && quota.freeRemaining === 0 ? `重新生成 AI 参考（${quota.nextCost} 积分）` : '重新生成 AI 参考'
+        : quota && quota.freeRemaining === 0 ? `生成 AI 参考（${quota.nextCost} 积分）` : '生成 AI 参考'}
     </button>}
     {running && <p className="muted">生成在后台进行，可以离开本页，稍后回来查看进度。</p>}
     {run && !aiFinished(run.status) && <p className="muted">任务 #{run.id} · {run.status}</p>}

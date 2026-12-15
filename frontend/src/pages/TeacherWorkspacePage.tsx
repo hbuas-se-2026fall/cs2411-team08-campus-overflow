@@ -126,6 +126,7 @@ function Queue({ course, currentUserId }: { course: Course; currentUserId: numbe
       <Link to={`/courses/${course.id}/questions`}>← {course.code} · {course.name}</Link>
       <h1>教师 / 助教工作台</h1>
       <p className="muted">课程审核队列 · 待领取、处理中与等待补充的任务；AI 草稿通过后才会发布成回答</p>
+      <p><Link to={`/courses/${course.id}/materials`}>上传课程资料（Markdown / Word）→</Link></p>
     </div></div>
 
     <div className="toolbar">

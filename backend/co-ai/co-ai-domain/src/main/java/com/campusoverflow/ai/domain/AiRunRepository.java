@@ -18,4 +18,7 @@ public interface AiRunRepository {
      * 用于判定能否重试：只有历史全部失败/取消才放行，序号决定新幂等键的后缀。
      */
     List<AiRun> findHistory(long questionId, long questionVersion, long requesterId);
+
+    /** 某用户在同一问题上的累计生成次数（跨版本），用于「每个问题前 N 次免费」计费判定。 */
+    long countByQuestionAndRequester(long questionId, long requesterId);
 }

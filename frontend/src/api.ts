@@ -1,5 +1,5 @@
 import type {
-  AdminUser, AiRun, Bounty, Course, CourseBudget, CourseMaterial, CourseMember, CourseRole, LeaderboardEntry, Me, Notification, Page, QuestionDetail,
+  AdminUser, AiQuota, AiRun, Bounty, Course, CourseBudget, CourseMaterial, CourseMember, CourseRole, LeaderboardEntry, Me, Notification, Page, QuestionDetail,
   QuestionSummary, ReputationLedgerEntry, ReputationProfile, ReviewAction, ReviewResult, ReviewTask, ReviewTaskDetail,
   SearchResult, UserProfile,
 } from './types';
@@ -93,6 +93,42 @@ function statusMessage(status: number) {
 
 const get = <T>(path: string, signal?: AbortSignal) => request<T>('GET', path, undefined, signal);
 
+/** multipart 上传：同样走 CSRF 双提交，但不设置 JSON Content-Type（交给浏览器加 boundary）。 */
+async function upload<T>(path: string, form: FormData): Promise<T> {
+  const headers: Record<string, string> = {};
+  let token = cookie('XSRF-TOKEN');
+  if (!token) {
+    await fetch('/api/v1/auth/csrf', { credentials: 'include' });
+    token = cookie('XSRF-TOKEN');
+  }
+  if (token) headers['X-XSRF-TOKEN'] = decodeURIComponent(token);
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), 30_000);
+  let res: Response;
+  try {
+    res = await fetch(`/api${path}`, {
+      method: 'POST', headers, credentials: 'include', body: form, signal: controller.signal,
+    });
+  } catch (error) {
+    if (controller.signal.aborted) throw new NetworkError('上传超时，请检查网络后重试', true);
+    throw new NetworkError('网络连接失败，请检查网络后重试');
+  } finally {
+    window.clearTimeout(timeout);
+  }
+  const text = await res.text();
+  let data: Record<string, unknown> | undefined;
+  if (text) {
+    try { data = JSON.parse(text) as Record<string, unknown>; } catch { /* 非 JSON 响应保留空数据 */ }
+  }
+  if (!res.ok) {
+    if (res.status === 401) window.dispatchEvent(new Event('auth:unauthorized'));
+    throw new ApiError(res.status,
+      typeof data?.code === 'string' ? data.code : 'SYS-000',
+      typeof data?.detail === 'string' ? data.detail : statusMessage(res.status));
+  }
+  return (data ?? {}) as T;
+}
+
 export const api = {
   csrf: () => get<{ token: string }>('/v1/auth/csrf'),
   register: (body: Record<string, string>) => request<{ id: number }>('POST', '/v1/auth/register', body),
@@ -170,6 +206,12 @@ export const api = {
   verifyUser: (userId: number) => request<void>('POST', `/v1/admin/users/${userId}/verify`),
   courseMaterials: (courseId: number, page = 1, size = 20) =>
     get<Page<CourseMaterial>>(`/v1/courses/${courseId}/materials?page=${page}&size=${size}`),
+  uploadMaterial: (courseId: number, file: File, title: string) => {
+    const form = new FormData();
+    form.append('file', file);
+    form.append('title', title);
+    return upload<{ id: number; title: string; status: string }>(`/v1/courses/${courseId}/materials/upload`, form);
+  },
   publishMaterial: (materialId: number) => request<void>('POST', `/v1/materials/${materialId}/publish`),
   disableMaterial: (materialId: number) => request<void>('POST', `/v1/materials/${materialId}/disable`),
   courseBudget: (courseId: number) => get<CourseBudget>(`/v1/courses/${courseId}/points-budget`),
@@ -177,6 +219,7 @@ export const api = {
     request<{ courseId: number }>('POST', `/v1/admin/courses/${courseId}/budget-adjustments`, { delta, reason, commandId }),
 
   // AI 生成：发起 → 轮询状态；结果不进回答，先落教师审核队列
+  aiRunQuota: (questionId: number, signal?: AbortSignal) => get<AiQuota>(`/v1/questions/${questionId}/ai-runs/quota`, signal),
   startAiRun: (questionId: number) => request<AiRun>('POST', `/v1/questions/${questionId}/ai-runs`, {}),
   aiRun: (runId: number, signal?: AbortSignal) => get<AiRun>(`/v1/ai-runs/${runId}`, signal),
 

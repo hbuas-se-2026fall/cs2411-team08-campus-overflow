@@ -10,4 +10,6 @@ interface AiRunJpaRepository extends JpaRepository<AiRunJpaEntity, Long> {
 
     List<AiRunJpaEntity> findByQuestionIdAndQuestionVersionAndRequesterIdOrderByIdAsc(
             long questionId, long questionVersion, long requesterId);
+
+    long countByQuestionIdAndRequesterId(long questionId, long requesterId);
 }

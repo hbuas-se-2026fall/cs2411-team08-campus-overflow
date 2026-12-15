@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-ALLOWED_SUFFIXES = {".pdf", ".md", ".markdown", ".txt", ".docx"}
+ALLOWED_SUFFIXES = {".pdf", ".md", ".markdown", ".txt", ".doc", ".docx"}
 MAX_BYTES = 20 * 1024 * 1024  # 20MB
 
 

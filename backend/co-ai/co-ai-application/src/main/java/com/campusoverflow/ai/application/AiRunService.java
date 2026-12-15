@@ -9,8 +9,8 @@ import com.campusoverflow.ai.domain.CourseChunkLookup;
 import com.campusoverflow.identity.api.IdentityApi;
 import com.campusoverflow.qa.api.QaQueryApi;
 import com.campusoverflow.qa.api.QuestionRef;
+import com.campusoverflow.reputation.api.ReputationApi;
 import com.campusoverflow.shared.domain.BusinessRuleException;
-import com.campusoverflow.shared.domain.ConflictException;
 import com.campusoverflow.shared.domain.ForbiddenException;
 import com.campusoverflow.shared.domain.NotFoundException;
 import com.campusoverflow.shared.security.Actor;
@@ -36,16 +36,28 @@ public class AiRunService {
     private final QaQueryApi qa;
     private final Clock clock;
     private final ReviewTaskEnqueuer enqueuer;
+    private final ReputationApi reputation;
 
-    /** 兼容旧调用（测试桩）：不接审核队列，B09 行为保持不变。 */
+    /** 每个问题前 3 次免费，之后每次 5 积分。 */
+    public static final int FREE_QUOTA = 3;
+    public static final int POINTS_PER_RUN = 5;
+
+    /** 兼容旧调用（测试桩）：不接审核队列、不计费，B09 行为保持不变。 */
     public AiRunService(AiRunRepository runs, AnswerDraftRepository drafts, CourseChunkLookup chunkLookup,
                         IdentityApi identity, QaQueryApi qa, Clock clock) {
-        this(runs, drafts, chunkLookup, identity, qa, clock, NO_OP_ENQUEUER);
+        this(runs, drafts, chunkLookup, identity, qa, clock, NO_OP_ENQUEUER, NO_OP_REPUTATION);
+    }
+
+    /** 兼容 B14-2 调用（测试桩）：接审核队列但不计费。 */
+    public AiRunService(AiRunRepository runs, AnswerDraftRepository drafts, CourseChunkLookup chunkLookup,
+                        IdentityApi identity, QaQueryApi qa, Clock clock, ReviewTaskEnqueuer enqueuer) {
+        this(runs, drafts, chunkLookup, identity, qa, clock, enqueuer, NO_OP_REPUTATION);
     }
 
     @Autowired
     public AiRunService(AiRunRepository runs, AnswerDraftRepository drafts, CourseChunkLookup chunkLookup,
-                        IdentityApi identity, QaQueryApi qa, Clock clock, ReviewTaskEnqueuer enqueuer) {
+                        IdentityApi identity, QaQueryApi qa, Clock clock, ReviewTaskEnqueuer enqueuer,
+                        ReputationApi reputation) {
         this.runs = runs;
         this.drafts = drafts;
         this.chunkLookup = chunkLookup;
@@ -53,6 +65,7 @@ public class AiRunService {
         this.qa = qa;
         this.clock = clock;
         this.enqueuer = enqueuer;
+        this.reputation = reputation;
     }
 
     private static final ReviewTaskEnqueuer NO_OP_ENQUEUER = new ReviewTaskEnqueuer() {
@@ -65,7 +78,35 @@ public class AiRunService {
         }
     };
 
-    /** 学生发起 AI 生成：校验成员资格与问题，按幂等键查重，落 QUEUED 任务。 */
+    /** 测试桩：允许生成且余额充足，保持旧测试行为不变。 */
+    private static final ReputationApi NO_OP_REPUTATION = new ReputationApi() {
+        @Override
+        public com.campusoverflow.reputation.api.ReputationSummary summary(long userId) {
+            return new com.campusoverflow.reputation.api.ReputationSummary(userId, 0);
+        }
+
+        @Override
+        public java.util.Map<Long, Integer> reputations(java.util.Collection<Long> userIds) {
+            return java.util.Map.of();
+        }
+
+        @Override
+        public boolean consumePoints(long userId, int points, String commandId, String refType, long refId) {
+            return true;
+        }
+
+        @Override
+        public int availablePoints(long userId) {
+            return Integer.MAX_VALUE;
+        }
+    };
+
+    /**
+     * 学生发起 AI 生成：校验成员资格与问题，按幂等键查重，落 QUEUED 任务。
+     * B15 起取消「已产出/进行中不得再生成」的限制：同一问题可反复生成；每个问题前
+     * {@link #FREE_QUOTA} 次免费，之后每次扣 {@link #POINTS_PER_RUN} 积分（跨版本累计，按请求者计）。
+     * 扣费与建单同处一个事务：积分不足直接拒绝且不落任务。
+     */
     @Transactional
     public AiRunView enqueue(Actor actor, long questionId) {
         QuestionRef question = qa.findQuestion(questionId)
@@ -79,21 +120,38 @@ public class AiRunService {
         }
         requireMember(actor, courseId);
 
+        // 同一（问题, 版本, 请求者）的序号仅用于生成唯一幂等键，不再作为「能否再生成」的闸门。
         List<AiRun> history = runs.findHistory(questionId, question.version(), actor.userId());
         String baseKey = questionId + ":" + question.version() + ":" + actor.userId();
-        for (AiRun prior : history) {
-            // 只有失败/取消允许重试：进行中重复提交是浪费，已产出或证据不足应当编辑问题/补资料。
-            if (!prior.status().retryable()) {
-                throw new ConflictException("AI-4008",
-                        "该问题版本已发起过 AI 生成（当前 " + prior.status() + "）");
-            }
-        }
-        // 首次沿用 q:v:u 保持既有契约不变；重试追加 :r{n}，避免唯一键冲突又保留可追溯序号
         String key = history.isEmpty() ? baseKey : baseKey + ":r" + (history.size() + 1);
+
+        // 计费：累计次数（跨版本、按请求者）达到免费额度后扣积分；commandId 绑定幂等键，重复请求不重复扣费。
+        long priorAttempts = runs.countByQuestionAndRequester(questionId, actor.userId());
+        if (priorAttempts >= FREE_QUOTA) {
+            String commandId = "ai-gen:" + key;
+            reputation.consumePoints(actor.userId(), POINTS_PER_RUN, commandId, "AI_RUN", questionId);
+        }
 
         AiRun saved = runs.save(AiRun.enqueue(0, questionId, question.version(), courseId,
                 actor.userId(), key, clock.instant()));
         return toView(saved);
+    }
+
+    /** 查询某问题的生成计费口径与当前用户余额，供前端展示「前 3 次免费 / 之后 5 积分」。 */
+    @Transactional(readOnly = true)
+    public AiQuotaView quota(Actor actor, long questionId) {
+        QuestionRef question = qa.findQuestion(questionId)
+                .orElseThrow(() -> new NotFoundException("AI-4006", "问题不存在"));
+        Long courseId = question.courseId();
+        if (courseId == null) {
+            throw new BusinessRuleException("AI-4003", "仅课程内问题支持 AI 生成");
+        }
+        requireMember(actor, courseId);
+        long used = runs.countByQuestionAndRequester(questionId, actor.userId());
+        int freeRemaining = (int) Math.max(0, FREE_QUOTA - used);
+        int nextCost = used < FREE_QUOTA ? 0 : POINTS_PER_RUN;
+        return new AiQuotaView(questionId, used, freeRemaining, nextCost,
+                reputation.availablePoints(actor.userId()));
     }
 
     /** Python 开始执行：QUEUED → RUNNING。 */

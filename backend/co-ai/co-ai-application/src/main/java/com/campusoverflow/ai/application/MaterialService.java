@@ -211,7 +211,8 @@ public class MaterialService {
                 .orElseThrow(() -> new com.campusoverflow.shared.domain.NotFoundException("AI-4006", "资料不存在"));
     }
 
-    private void requireManageable(Actor actor, long courseId) {
+    /** 供文件上传用例在写盘前前置校验课程管理权限，避免越权请求产生孤儿文件。 */
+    public void requireManageable(Actor actor, long courseId) {
         if (!actor.isAdmin() && !identity.canManageCourse(actor.userId(), courseId)) {
             throw new ForbiddenException("AI-4007", "无权管理该课程资料");
         }

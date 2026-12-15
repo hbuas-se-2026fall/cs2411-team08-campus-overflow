@@ -47,6 +47,7 @@ export function CoursesPage() {
           <button onClick={() => selectCourse(course)}>{currentCourse?.id === course.id ? '当前课程' : '切换到此课程'}</button>
           <button className="primary" onClick={() => { selectCourse(course); navigate(`/courses/${course.id}/questions`); }}>进入课程</button>
           <Link to={`/courses/${course.id}/members`}>查看成员</Link>
+          {(course.myRole === 'TEACHER' || course.myRole === 'TA' || me?.role === 'ADMIN') && <Link to={`/courses/${course.id}/materials`}>课程资料</Link>}
         </CourseCard>)}</div>}
       <div className="section-heading"><h2>课程目录</h2><span className="muted">{available.length} 门可加入课程</span></div>
       {available.length === 0 ? <EmptyState title="暂无其他课程" /> :
