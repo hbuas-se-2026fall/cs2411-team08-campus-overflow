@@ -118,6 +118,10 @@ co:
   discovery:
     search:
       engine: fulltext            # fulltext（MySQL ngram，默认）| like（退化实现，用于对照）
+  ai:
+    run-timeout-ms: 600000        # RUNNING 超过该时长仍无终态即由看门狗置 FAILED（默认 10 分钟）
+    run-watchdog-interval-ms: 60000
+    review-reminder-interval-ms: 600000
 
 ---
 spring:

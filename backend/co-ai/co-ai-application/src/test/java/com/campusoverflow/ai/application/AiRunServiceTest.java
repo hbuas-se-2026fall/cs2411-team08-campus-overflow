@@ -75,6 +75,15 @@ class AiRunServiceTest {
                     .filter(r -> r.questionId() == questionId && r.requesterId() == requesterId)
                     .count();
         }
+
+        @Override
+        public List<AiRun> findRunningCreatedBefore(java.time.Instant createdBefore, int limit) {
+            return db.values().stream()
+                    .filter(r -> r.status() == AiRunStatus.RUNNING && r.createdAt().isBefore(createdBefore))
+                    .sorted(java.util.Comparator.comparingLong(AiRun::id))
+                    .limit(limit)
+                    .toList();
+        }
     }
 
     private static class InMemoryDrafts implements AnswerDraftRepository {

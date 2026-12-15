@@ -1,5 +1,6 @@
 package com.campusoverflow.ai.domain;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -21,4 +22,10 @@ public interface AiRunRepository {
 
     /** 某用户在同一问题上的累计生成次数（跨版本），用于「每个问题前 N 次免费」计费判定。 */
     long countByQuestionAndRequester(long questionId, long requesterId);
+
+    /**
+     * 看门狗回收用：{@code RUNNING} 且创建时间早于 {@code createdBefore} 的任务，按 id 升序，最多 {@code limit} 条。
+     * 调用方需保证 {@code createdBefore} 由同一时钟推出，避免与业务时间口径漂移。
+     */
+    List<AiRun> findRunningCreatedBefore(Instant createdBefore, int limit);
 }
