@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>WeekWindow.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Discovery 内容发现 :: domain（纯 Java）</a> &gt; <a href="index.source.html" class="el_package">com.campusoverflow.discovery.domain.weekly</a> &gt; <span class="el_source">WeekWindow.java</span></div><h1>WeekWindow.java</h1><pre class="source lang-java linenums">package com.campusoverflow.discovery.domain.weekly;
+
+import com.campusoverflow.shared.domain.BusinessRuleException;
+import java.time.DayOfWeek;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.time.temporal.WeekFields;
+import java.util.Objects;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * 教学周窗口：ISO 周（周一 00:00 UTC 起，至下周一 00:00 止，右开区间）。
+ *
+ * &lt;p&gt;周报以「周」为主键的一部分，周的定义必须唯一且可解释，因此收敛成本值对象，
+ * 由它统一负责周次解析、边界换算与序列化标签（如 {@code 2026-W49}）。
+ */
+public final class WeekWindow {
+
+<span class="fc" id="L21">    private static final Pattern ISO_WEEK = Pattern.compile(&quot;(\\d{4})-W(\\d{1,2})&quot;);</span>
+
+    private final LocalDate start;
+
+<span class="fc" id="L25">    private WeekWindow(LocalDate start) {</span>
+<span class="fc" id="L26">        this.start = start;</span>
+<span class="fc" id="L27">    }</span>
+
+    /** 由周一日期构造（落库时读回来的路径）。 */
+    public static WeekWindow ofStart(LocalDate monday) {
+<span class="pc bpc" id="L31" title="1 of 2 branches missed.">        if (monday == null) {</span>
+<span class="nc" id="L32">            throw new BusinessRuleException(&quot;DIS-1006&quot;, &quot;周窗口起点不能为空&quot;);</span>
+        }
+<span class="fc bfc" id="L34" title="All 2 branches covered.">        if (monday.getDayOfWeek() != DayOfWeek.MONDAY) {</span>
+<span class="fc" id="L35">            throw new BusinessRuleException(&quot;DIS-1006&quot;, &quot;周窗口必须从周一开始&quot;);</span>
+        }
+<span class="fc" id="L37">        return new WeekWindow(monday);</span>
+    }
+
+    /** 指定日期所在周。 */
+    public static WeekWindow containing(LocalDate date) {
+<span class="fc" id="L42">        return new WeekWindow(date.with(DayOfWeek.MONDAY));</span>
+    }
+
+    /** 解析 {@code 2026-W49} 形式的 ISO 周次标签。 */
+    public static WeekWindow parse(String raw) {
+<span class="pc bpc" id="L47" title="1 of 4 branches missed.">        if (raw == null || raw.isBlank()) {</span>
+<span class="fc" id="L48">            throw new BusinessRuleException(&quot;DIS-1006&quot;, &quot;周次不能为空，格式如 2026-W49&quot;);</span>
+        }
+<span class="fc" id="L50">        Matcher matcher = ISO_WEEK.matcher(raw.trim().toUpperCase(java.util.Locale.ROOT));</span>
+<span class="fc bfc" id="L51" title="All 2 branches covered.">        if (!matcher.matches()) {</span>
+<span class="fc" id="L52">            throw new BusinessRuleException(&quot;DIS-1006&quot;, &quot;周次格式应为 2026-W49&quot;);</span>
+        }
+<span class="fc" id="L54">        int year = Integer.parseInt(matcher.group(1));</span>
+<span class="fc" id="L55">        int week = Integer.parseInt(matcher.group(2));</span>
+<span class="fc bfc" id="L56" title="All 4 branches covered.">        if (week &lt; 1 || week &gt; 53) {</span>
+<span class="fc" id="L57">            throw new BusinessRuleException(&quot;DIS-1006&quot;, &quot;周次需在 W01–W53 之间&quot;);</span>
+        }
+<span class="fc" id="L59">        LocalDate monday = LocalDate.of(year, 1, 4)</span>
+<span class="fc" id="L60">                .with(WeekFields.ISO.dayOfWeek(), 1)</span>
+<span class="fc" id="L61">                .plusWeeks(week - 1L);</span>
+<span class="fc" id="L62">        WeekWindow window = WeekWindow.ofStart(monday);</span>
+        // 例如 2026-W53 不存在时会被算到下一年第 1 周，必须挡住以免周次错位
+<span class="fc bfc" id="L64" title="All 2 branches covered.">        if (!window.label().equals(year + &quot;-W&quot; + String.format(&quot;%02d&quot;, week))) {</span>
+<span class="fc" id="L65">            throw new BusinessRuleException(&quot;DIS-1006&quot;, year + &quot; 年不存在第 &quot; + week + &quot; 周&quot;);</span>
+        }
+<span class="fc" id="L67">        return window;</span>
+    }
+
+    /** 最近一个已经结束的完整周（本周尚未结束，不能进周报）。 */
+    public static WeekWindow latestComplete(Instant now) {
+<span class="fc" id="L72">        return containing(LocalDate.ofInstant(now, ZoneOffset.UTC)).previous();</span>
+    }
+
+    public WeekWindow previous() {
+<span class="fc" id="L76">        return new WeekWindow(start.minusWeeks(1));</span>
+    }
+
+    public LocalDate start() {
+<span class="fc" id="L80">        return start;</span>
+    }
+
+    /** 周结束日（含），便于页面展示。 */
+    public LocalDate endInclusive() {
+<span class="fc" id="L85">        return start.plusDays(6);</span>
+    }
+
+    public LocalDate endExclusive() {
+<span class="fc" id="L89">        return start.plusWeeks(1);</span>
+    }
+
+    public Instant from() {
+<span class="fc" id="L93">        return start.atStartOfDay(ZoneOffset.UTC).toInstant();</span>
+    }
+
+    public Instant to() {
+<span class="fc" id="L97">        return endExclusive().atStartOfDay(ZoneOffset.UTC).toInstant();</span>
+    }
+
+    public boolean contains(Instant instant) {
+<span class="pc bpc" id="L101" title="1 of 6 branches missed.">        return instant != null &amp;&amp; !instant.isBefore(from()) &amp;&amp; instant.isBefore(to());</span>
+    }
+
+    /** ISO 周次标签，如 {@code 2026-W49}。 */
+    public String label() {
+<span class="fc" id="L106">        return start.get(WeekFields.ISO.weekBasedYear()) + &quot;-W&quot;</span>
+<span class="fc" id="L107">                + String.format(&quot;%02d&quot;, start.get(WeekFields.ISO.weekOfWeekBasedYear()));</span>
+    }
+
+    @Override
+    public boolean equals(Object other) {
+<span class="nc bnc" id="L112" title="All 4 branches missed.">        return other instanceof WeekWindow window &amp;&amp; start.equals(window.start);</span>
+    }
+
+    @Override
+    public int hashCode() {
+<span class="nc" id="L117">        return Objects.hash(start);</span>
+    }
+
+    @Override
+    public String toString() {
+<span class="nc" id="L122">        return label();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

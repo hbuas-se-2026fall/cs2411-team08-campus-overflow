@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ReputationReason.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Reputation 声誉与激励 :: domain（纯 Java）</a> &gt; <a href="index.source.html" class="el_package">com.campusoverflow.reputation.domain</a> &gt; <span class="el_source">ReputationReason.java</span></div><h1>ReputationReason.java</h1><pre class="source lang-java linenums">package com.campusoverflow.reputation.domain;
+
+import java.util.Arrays;
+import java.util.List;
+
+/**
+ * 账本流水的事由。除描述外还标记「币种」：声誉与积分共用一张只追加账本，
+ * 由币种决定改哪个余额、是否发集成事件、是否计入 FF-8 对账。
+ */
+<span class="fc" id="L10">public enum ReputationReason {</span>
+
+<span class="fc" id="L12">    ANSWER_ACCEPTED(&quot;回答被采纳&quot;, Currency.REPUTATION),</span>
+<span class="fc" id="L13">    QUESTION_VOTE(&quot;问题被投票&quot;, Currency.REPUTATION),</span>
+<span class="fc" id="L14">    ANSWER_VOTE(&quot;回答被投票&quot;, Currency.REPUTATION),</span>
+<span class="fc" id="L15">    BOUNTY_AWARDED(&quot;赢得悬赏&quot;, Currency.REPUTATION),</span>
+<span class="fc" id="L16">    ANSWER_ENDORSED(&quot;教师认证&quot;, Currency.POINTS),</span>
+    /** AI 参考生成计费：每个问题前 N 次免费，之后每次扣减可用积分。 */
+<span class="fc" id="L18">    AI_GENERATION_SPENT(&quot;AI 参考生成扣费&quot;, Currency.POINTS);</span>
+
+    /** 账本的两种货币，新增事由时只需指定币种，无需改动分支判断（OCP）。 */
+<span class="fc" id="L21">    public enum Currency {</span>
+<span class="fc" id="L22">        REPUTATION, POINTS</span>
+    }
+
+    private final String label;
+    private final Currency currency;
+
+<span class="fc" id="L28">    ReputationReason(String label, Currency currency) {</span>
+<span class="fc" id="L29">        this.label = label;</span>
+<span class="fc" id="L30">        this.currency = currency;</span>
+<span class="fc" id="L31">    }</span>
+
+    public String label() {
+<span class="nc" id="L34">        return label;</span>
+    }
+
+    public Currency currency() {
+<span class="nc" id="L38">        return currency;</span>
+    }
+
+    public boolean isVote() {
+<span class="nc bnc" id="L42" title="All 4 branches missed.">        return this == QUESTION_VOTE || this == ANSWER_VOTE;</span>
+    }
+
+    public boolean isPoints() {
+<span class="fc bfc" id="L46" title="All 2 branches covered.">        return currency == Currency.POINTS;</span>
+    }
+
+    /** 供持久化层按币种过滤流水（对账 / 积分流水分页）。 */
+    public static List&lt;String&gt; namesOf(Currency currency) {
+<span class="fc bfc" id="L51" title="All 2 branches covered.">        return Arrays.stream(values()).filter(r -&gt; r.currency == currency).map(Enum::name).toList();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

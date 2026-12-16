@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AcceptanceReview.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Q&amp;A 问答核心 :: domain（纯 Java）</a> &gt; <a href="index.source.html" class="el_package">com.campusoverflow.qa.domain</a> &gt; <span class="el_source">AcceptanceReview.java</span></div><h1>AcceptanceReview.java</h1><pre class="source lang-java linenums">package com.campusoverflow.qa.domain;
+
+import com.campusoverflow.shared.domain.Guard;
+import java.time.Instant;
+import java.util.Objects;
+
+/** 教师复核采纳的留痕记录：谁、在哪个版本、以什么理由撤销了采纳。 */
+public class AcceptanceReview {
+
+    private Long id;
+    private final long questionId;
+    private final long reviewerId;
+    private final long questionVersion;
+    private final String result;
+    private final String reason;
+    private final Instant createdAt;
+
+    private AcceptanceReview(Long id, long questionId, long reviewerId, long questionVersion, String result,
+<span class="nc" id="L19">                              String reason, Instant createdAt) {</span>
+<span class="nc" id="L20">        this.id = id;</span>
+<span class="nc" id="L21">        this.questionId = questionId;</span>
+<span class="nc" id="L22">        this.reviewerId = reviewerId;</span>
+<span class="nc" id="L23">        this.questionVersion = questionVersion;</span>
+<span class="nc" id="L24">        this.result = result;</span>
+<span class="nc" id="L25">        this.reason = reason;</span>
+<span class="nc" id="L26">        this.createdAt = createdAt;</span>
+<span class="nc" id="L27">    }</span>
+
+    public static AcceptanceReview approve(long questionId, long reviewerId, long questionVersion, String reason,
+                                           Instant now) {
+<span class="pc" id="L31">        return new AcceptanceReview(null, questionId, reviewerId, questionVersion, &quot;APPROVED&quot;,</span>
+<span class="nc" id="L32">                Guard.requireText(reason, 1, 500, &quot;QA-1031&quot;, &quot;复核理由&quot;), Objects.requireNonNull(now));</span>
+    }
+
+    public static AcceptanceReview reconstitute(Long id, long questionId, long reviewerId, long questionVersion,
+                                                 String result, String reason, Instant createdAt) {
+<span class="nc" id="L37">        return new AcceptanceReview(id, questionId, reviewerId, questionVersion, result, reason, createdAt);</span>
+    }
+
+    public void assignId(long id) {
+<span class="nc bnc" id="L41" title="All 2 branches missed.">        if (this.id != null) {</span>
+<span class="nc" id="L42">            throw new IllegalStateException(&quot;ID 已分配&quot;);</span>
+        }
+<span class="nc" id="L44">        this.id = id;</span>
+<span class="nc" id="L45">    }</span>
+
+<span class="nc" id="L47">    public Long id() { return id; }</span>
+<span class="nc" id="L48">    public long questionId() { return questionId; }</span>
+<span class="nc" id="L49">    public long reviewerId() { return reviewerId; }</span>
+<span class="nc" id="L50">    public long questionVersion() { return questionVersion; }</span>
+<span class="nc" id="L51">    public String result() { return result; }</span>
+<span class="nc" id="L52">    public String reason() { return reason; }</span>
+<span class="nc" id="L53">    public Instant createdAt() { return createdAt; }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>FollowupStatus.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Discovery 内容发现 :: domain（纯 Java）</a> &gt; <a href="index.source.html" class="el_package">com.campusoverflow.discovery.domain.gap</a> &gt; <span class="el_source">FollowupStatus.java</span></div><h1>FollowupStatus.java</h1><pre class="source lang-java linenums">package com.campusoverflow.discovery.domain.gap;
+
+import com.campusoverflow.shared.domain.BusinessRuleException;
+import java.util.Locale;
+
+/** 跟进状态：撤销跟进表现为删除记录，因此不存在 OPEN 状态。 */
+<span class="fc" id="L7">public enum FollowupStatus {</span>
+<span class="fc" id="L8">    HANDLED,</span>
+<span class="fc" id="L9">    IGNORED;</span>
+
+    public static FollowupStatus of(String raw) {
+<span class="pc bpc" id="L12" title="1 of 4 branches missed.">        if (raw == null || raw.isBlank()) {</span>
+<span class="fc" id="L13">            throw new BusinessRuleException(&quot;DIS-1004&quot;, &quot;跟进状态不能为空&quot;);</span>
+        }
+        try {
+<span class="nc" id="L16">            return valueOf(raw.trim().toUpperCase(Locale.ROOT));</span>
+<span class="fc" id="L17">        } catch (IllegalArgumentException e) {</span>
+<span class="fc" id="L18">            throw new BusinessRuleException(&quot;DIS-1004&quot;, &quot;跟进状态只能是 HANDLED 或 IGNORED&quot;);</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

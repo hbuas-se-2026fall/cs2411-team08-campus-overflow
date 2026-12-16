@@ -1,0 +1,185 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Material.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">AI 知识库与 RAG :: domain（纯 Java）</a> &gt; <a href="index.source.html" class="el_package">com.campusoverflow.ai.domain</a> &gt; <span class="el_source">Material.java</span></div><h1>Material.java</h1><pre class="source lang-java linenums">package com.campusoverflow.ai.domain;
+
+import com.campusoverflow.shared.domain.BusinessRuleException;
+import com.campusoverflow.shared.domain.Guard;
+import java.time.Instant;
+
+/**
+ * 课程资料版本聚合。资料按版本管理：任务绑定版本而非资料 ID，新版本处理中保留旧有效版本。
+ * 领域层纯 Java（FF-1），不依赖任何框架。
+ */
+public class Material {
+
+    private final long id;
+    private final long courseId;
+    private final String title;
+    private final String contentType;
+    private final String storagePath;
+    private final long uploaderId;
+    private final int versionNo;
+    private final String sourceHash;
+    private final long replacesId;
+    private MaterialStatus status;
+    private Instant validFrom;
+    private Instant validTo;
+    private final Instant createdAt;
+
+    private Material(long id, long courseId, String title, String contentType, String storagePath,
+                     long uploaderId, int versionNo, String sourceHash, long replacesId,
+<span class="fc" id="L29">                     MaterialStatus status, Instant validFrom, Instant validTo, Instant createdAt) {</span>
+<span class="fc" id="L30">        this.id = id;</span>
+<span class="fc" id="L31">        this.courseId = courseId;</span>
+<span class="fc" id="L32">        this.title = title;</span>
+<span class="fc" id="L33">        this.contentType = contentType;</span>
+<span class="fc" id="L34">        this.storagePath = storagePath;</span>
+<span class="fc" id="L35">        this.uploaderId = uploaderId;</span>
+<span class="fc" id="L36">        this.versionNo = versionNo;</span>
+<span class="fc" id="L37">        this.sourceHash = sourceHash;</span>
+<span class="fc" id="L38">        this.replacesId = replacesId;</span>
+<span class="fc" id="L39">        this.status = status;</span>
+<span class="fc" id="L40">        this.validFrom = validFrom;</span>
+<span class="fc" id="L41">        this.validTo = validTo;</span>
+<span class="fc" id="L42">        this.createdAt = createdAt;</span>
+<span class="fc" id="L43">    }</span>
+
+    /** 新建资料版本：初始 UPLOADED（兼容旧调用：版本 1、无来源哈希、不替换任何版本）。 */
+    public static Material upload(long id, long courseId, String title, String contentType,
+                                  String storagePath, long uploaderId, Instant now) {
+<span class="fc" id="L48">        return upload(id, courseId, title, contentType, storagePath, uploaderId,</span>
+                1, null, 0, now);
+    }
+
+    /** 新建资料版本（B10-1）：可指定版本、来源哈希与被替换版本。 */
+    public static Material upload(long id, long courseId, String title, String contentType,
+                                  String storagePath, long uploaderId, int versionNo,
+                                  String sourceHash, long replacesId, Instant now) {
+<span class="pc bpc" id="L56" title="1 of 2 branches missed.">        if (versionNo &lt; 1) {</span>
+<span class="nc" id="L57">            throw new BusinessRuleException(&quot;AI-4001&quot;, &quot;版本号必须大于 0&quot;);</span>
+        }
+<span class="pc bpc" id="L59" title="1 of 2 branches missed.">        if (replacesId &lt; 0) {</span>
+<span class="nc" id="L60">            throw new BusinessRuleException(&quot;AI-4001&quot;, &quot;被替换版本 ID 不能为负&quot;);</span>
+        }
+<span class="fc" id="L62">        return new Material(</span>
+                id,
+                courseId,
+<span class="fc" id="L65">                Guard.requireText(title, 1, 200, &quot;AI-4001&quot;, &quot;标题&quot;),</span>
+<span class="fc" id="L66">                Guard.requireText(contentType, 1, 100, &quot;AI-4001&quot;, &quot;内容类型&quot;),</span>
+<span class="fc" id="L67">                Guard.requireText(storagePath, 1, 500, &quot;AI-4001&quot;, &quot;存储路径&quot;),</span>
+                uploaderId,
+                versionNo,
+                sourceHash,
+                replacesId,
+                MaterialStatus.UPLOADED,
+                null,
+                null,
+<span class="fc" id="L75">                Guard.requireNonNull(now, &quot;AI-4001&quot;, &quot;创建时间&quot;));</span>
+    }
+
+    /** 持久化重建（兼容旧签名）。 */
+    public static Material reconstitute(long id, long courseId, String title, String contentType,
+                                        String storagePath, long uploaderId, MaterialStatus status, Instant createdAt) {
+<span class="fc" id="L81">        return reconstitute(id, courseId, title, contentType, storagePath, uploaderId,</span>
+                1, null, 0, status, null, null, createdAt);
+    }
+
+    /** 持久化重建（B10-1 完整字段）。 */
+    public static Material reconstitute(long id, long courseId, String title, String contentType,
+                                        String storagePath, long uploaderId, int versionNo,
+                                        String sourceHash, long replacesId, MaterialStatus status,
+                                        Instant validFrom, Instant validTo, Instant createdAt) {
+<span class="fc" id="L90">        return new Material(id, courseId, title, contentType, storagePath, uploaderId,</span>
+                versionNo, sourceHash, replacesId, status, validFrom, validTo, createdAt);
+    }
+
+    /** 基于当前版本派生新版本：版本号递增，指向当前版本；状态回到 UPLOADED。 */
+    public Material newVersion(long newId, String newStoragePath, String newSourceHash, Instant now) {
+<span class="pc bpc" id="L96" title="1 of 2 branches missed.">        if (replacesId != 0) {</span>
+<span class="nc" id="L97">            throw new BusinessRuleException(&quot;AI-4002&quot;, &quot;只能从有效版本派生新版本&quot;);</span>
+        }
+<span class="fc" id="L99">        return upload(newId, courseId, title, contentType, newStoragePath, uploaderId,</span>
+                versionNo + 1, newSourceHash, id, now);
+    }
+
+    public void startProcessing() {
+<span class="fc" id="L104">        status.requireCanStartProcessing();</span>
+<span class="fc" id="L105">        this.status = MaterialStatus.PROCESSING;</span>
+<span class="fc" id="L106">    }</span>
+
+    public void markReady() {
+<span class="fc" id="L109">        requireStatus(MaterialStatus.PROCESSING, &quot;AI-4002&quot;, &quot;仅处理中的资料可标记就绪&quot;);</span>
+<span class="fc" id="L110">        this.status = MaterialStatus.READY;</span>
+<span class="fc" id="L111">    }</span>
+
+    public void markFailed() {
+<span class="pc bpc" id="L114" title="1 of 2 branches missed.">        if (status != MaterialStatus.PROCESSING) {</span>
+<span class="nc" id="L115">            throw new BusinessRuleException(&quot;AI-4002&quot;, &quot;仅处理中的资料可标记失败&quot;);</span>
+        }
+<span class="fc" id="L117">        this.status = MaterialStatus.FAILED;</span>
+<span class="fc" id="L118">    }</span>
+
+    public void publish() {
+<span class="fc" id="L121">        requireStatus(MaterialStatus.READY, &quot;AI-4002&quot;, &quot;仅就绪的资料可发布&quot;);</span>
+<span class="fc" id="L122">        this.status = MaterialStatus.PUBLISHED;</span>
+<span class="fc" id="L123">        this.validFrom = Instant.now();</span>
+<span class="fc" id="L124">    }</span>
+
+    /** 发布新版本并令旧版本失效（B10-1）。 */
+    public void publishReplacing(Material previous, Instant now) {
+<span class="nc" id="L128">        requireStatus(MaterialStatus.READY, &quot;AI-4002&quot;, &quot;仅就绪的资料可发布&quot;);</span>
+<span class="nc bnc" id="L129" title="All 4 branches missed.">        if (previous == null || previous.id() != replacesId) {</span>
+<span class="nc" id="L130">            throw new BusinessRuleException(&quot;AI-4002&quot;, &quot;被替换版本与当前资料不匹配&quot;);</span>
+        }
+<span class="nc" id="L132">        previous.expire(now);</span>
+<span class="nc" id="L133">        this.status = MaterialStatus.PUBLISHED;</span>
+<span class="nc" id="L134">        this.validFrom = Guard.requireNonNull(now, &quot;AI-4002&quot;, &quot;发布时间&quot;);</span>
+<span class="nc" id="L135">    }</span>
+
+    public void disable() {
+<span class="fc" id="L138">        disable(Instant.now());</span>
+<span class="fc" id="L139">    }</span>
+
+    /** 停用并标记失效时间（B10-1）：失效后不再作为新回答证据。 */
+    public void disable(Instant now) {
+<span class="fc bfc" id="L143" title="All 2 branches covered.">        if (!status.isUsableAsSource()) {</span>
+<span class="fc" id="L144">            throw new BusinessRuleException(&quot;AI-4002&quot;, &quot;仅就绪/已发布的资料可停用&quot;);</span>
+        }
+<span class="fc" id="L146">        this.status = MaterialStatus.DISABLED;</span>
+<span class="fc" id="L147">        expire(now);</span>
+<span class="fc" id="L148">    }</span>
+
+    /** 标记来源失效：已发布答案据此进入来源失效复核（B10-3）。 */
+    public void expire(Instant now) {
+<span class="pc bpc" id="L152" title="2 of 4 branches missed.">        if (status == MaterialStatus.UPLOADED || status == MaterialStatus.PROCESSING) {</span>
+<span class="nc" id="L153">            throw new BusinessRuleException(&quot;AI-4002&quot;, &quot;未就绪资料不能标记失效&quot;);</span>
+        }
+<span class="pc bpc" id="L155" title="1 of 2 branches missed.">        if (this.validTo == null) {</span>
+<span class="fc" id="L156">            this.validTo = Guard.requireNonNull(now, &quot;AI-4002&quot;, &quot;失效时间&quot;);</span>
+        }
+<span class="fc" id="L158">    }</span>
+
+    /** 是否可作为新回答证据：状态可用且未失效。 */
+    public boolean isUsable() {
+<span class="pc bpc" id="L162" title="3 of 4 branches missed.">        return status.isUsableAsSource() &amp;&amp; validTo == null;</span>
+    }
+
+    private void requireStatus(MaterialStatus expected, String code, String message) {
+<span class="fc bfc" id="L166" title="All 2 branches covered.">        if (status != expected) {</span>
+<span class="fc" id="L167">            throw new BusinessRuleException(code, message);</span>
+        }
+<span class="fc" id="L169">    }</span>
+
+<span class="fc" id="L171">    public long id() { return id; }</span>
+<span class="fc" id="L172">    public long courseId() { return courseId; }</span>
+<span class="fc" id="L173">    public String title() { return title; }</span>
+<span class="fc" id="L174">    public String contentType() { return contentType; }</span>
+<span class="fc" id="L175">    public String storagePath() { return storagePath; }</span>
+<span class="fc" id="L176">    public long uploaderId() { return uploaderId; }</span>
+<span class="fc" id="L177">    public int versionNo() { return versionNo; }</span>
+<span class="nc" id="L178">    public String sourceHash() { return sourceHash; }</span>
+<span class="fc" id="L179">    public long replacesId() { return replacesId; }</span>
+<span class="fc" id="L180">    public MaterialStatus status() { return status; }</span>
+<span class="nc" id="L181">    public Instant validFrom() { return validFrom; }</span>
+<span class="fc" id="L182">    public Instant validTo() { return validTo; }</span>
+<span class="fc" id="L183">    public Instant createdAt() { return createdAt; }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

@@ -1,0 +1,198 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ReviewTask.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">AI 知识库与 RAG :: domain（纯 Java）</a> &gt; <a href="index.source.html" class="el_package">com.campusoverflow.ai.domain</a> &gt; <span class="el_source">ReviewTask.java</span></div><h1>ReviewTask.java</h1><pre class="source lang-java linenums">package com.campusoverflow.ai.domain;
+
+import com.campusoverflow.shared.domain.BusinessRuleException;
+import com.campusoverflow.shared.domain.ConflictException;
+import com.campusoverflow.shared.domain.ForbiddenException;
+import com.campusoverflow.shared.domain.Guard;
+import java.time.Instant;
+
+/**
+ * 教师审核任务聚合根（B10-2）。
+ * 每次状态变更都递增 version：调用方必须带 expectedVersion，重复 claim / 重复审核
+ * 会撞上 AI-4017，从而保证「发布答案 + 草稿 + 任务 + 通知」只发生一次。
+ * 领域层保持纯 Java，不感知 Spring / JPA。
+ */
+public class ReviewTask {
+
+    private final long id;
+    private final long courseId;
+    private final long questionId;
+    private final Long draftId;
+    private final Long runId;
+    private final ReviewTaskReason reason;
+    private final int priority;
+    private ReviewTaskStatus status;
+    private Long assigneeId;
+    private long version;
+    private String comment;
+    /** 来源对象类型（B10-3）：REPORT / ANSWER；普通 AI 草稿任务为空。 */
+    private final String sourceType;
+    /** 来源对象 ID（B10-3）：REPORT→ai_report.id，ANSWER→已发布 qa_answer.id。 */
+    private final Long sourceId;
+    private final Instant createdAt;
+    private Instant updatedAt;
+    private Instant resolvedAt;
+
+    private ReviewTask(long id, long courseId, long questionId, Long draftId, Long runId,
+                       ReviewTaskReason reason, int priority, ReviewTaskStatus status, Long assigneeId,
+                       long version, String comment, String sourceType, Long sourceId,
+<span class="fc" id="L39">                       Instant createdAt, Instant updatedAt, Instant resolvedAt) {</span>
+<span class="fc" id="L40">        this.id = id;</span>
+<span class="fc" id="L41">        this.courseId = courseId;</span>
+<span class="fc" id="L42">        this.questionId = questionId;</span>
+<span class="fc" id="L43">        this.draftId = draftId;</span>
+<span class="fc" id="L44">        this.runId = runId;</span>
+<span class="fc" id="L45">        this.reason = reason;</span>
+<span class="fc" id="L46">        this.priority = priority;</span>
+<span class="fc" id="L47">        this.status = status;</span>
+<span class="fc" id="L48">        this.assigneeId = assigneeId;</span>
+<span class="fc" id="L49">        this.version = version;</span>
+<span class="fc" id="L50">        this.comment = comment;</span>
+<span class="fc" id="L51">        this.sourceType = sourceType;</span>
+<span class="fc" id="L52">        this.sourceId = sourceId;</span>
+<span class="fc" id="L53">        this.createdAt = createdAt;</span>
+<span class="fc" id="L54">        this.updatedAt = updatedAt;</span>
+<span class="fc" id="L55">        this.resolvedAt = resolvedAt;</span>
+<span class="fc" id="L56">    }</span>
+
+    /** 新建待审核任务。draftId / runId 可空（拒答与学生反馈没有草稿）。兼容旧调用：无来源对象。 */
+    public static ReviewTask open(long id, long courseId, long questionId, Long draftId, Long runId,
+                                  ReviewTaskReason reason, Instant now) {
+<span class="fc" id="L61">        return open(id, courseId, questionId, draftId, runId, reason, null, null, now);</span>
+    }
+
+    /** B10-3：新建带来源对象的任务（举报 REPORT→ai_report.id，来源失效 ANSWER→已发布回答 id）。 */
+    public static ReviewTask open(long id, long courseId, long questionId, Long draftId, Long runId,
+                                  ReviewTaskReason reason, String sourceType, Long sourceId, Instant now) {
+<span class="fc" id="L67">        Guard.requireNonNull(reason, &quot;AI-4012&quot;, &quot;审核原因&quot;);</span>
+<span class="fc" id="L68">        Guard.requireNonNull(now, &quot;AI-4012&quot;, &quot;创建时间&quot;);</span>
+<span class="fc" id="L69">        return new ReviewTask(id, courseId, questionId, draftId, runId, reason, reason.defaultPriority(),</span>
+                ReviewTaskStatus.OPEN, null, 0L, null, sourceType, sourceId, now, now, null);
+    }
+
+    public static ReviewTask reconstitute(long id, long courseId, long questionId, Long draftId, Long runId,
+                                          ReviewTaskReason reason, int priority, ReviewTaskStatus status,
+                                          Long assigneeId, long version, String comment,
+                                          Instant createdAt, Instant updatedAt, Instant resolvedAt) {
+<span class="fc" id="L77">        return reconstitute(id, courseId, questionId, draftId, runId, reason, priority, status, assigneeId,</span>
+                version, comment, null, null, createdAt, updatedAt, resolvedAt);
+    }
+
+    /** B10-3：持久化重建（完整字段，含来源对象）。 */
+    public static ReviewTask reconstitute(long id, long courseId, long questionId, Long draftId, Long runId,
+                                          ReviewTaskReason reason, int priority, ReviewTaskStatus status,
+                                          Long assigneeId, long version, String comment, String sourceType,
+                                          Long sourceId, Instant createdAt, Instant updatedAt, Instant resolvedAt) {
+<span class="fc" id="L86">        return new ReviewTask(id, courseId, questionId, draftId, runId, reason, priority, status, assigneeId,</span>
+                version, comment, sourceType, sourceId, createdAt, updatedAt, resolvedAt);
+    }
+
+    /** 领取：OPEN → IN_PROGRESS，绑定处理人。 */
+    public void claim(long actorId, long expectedVersion, Instant now) {
+<span class="fc" id="L92">        assertVersion(expectedVersion);</span>
+<span class="fc" id="L93">        requireStatus(ReviewTaskStatus.OPEN, &quot;领取&quot;);</span>
+<span class="fc" id="L94">        this.assigneeId = actorId;</span>
+<span class="fc" id="L95">        this.status = ReviewTaskStatus.IN_PROGRESS;</span>
+<span class="fc" id="L96">        bump(now);</span>
+<span class="fc" id="L97">    }</span>
+
+    /** 审核通过：IN_PROGRESS → RESOLVED。发布答案由应用服务在同一事务内完成。 */
+    public void approve(long actorId, long expectedVersion, Instant now) {
+<span class="fc" id="L101">        assertVersion(expectedVersion);</span>
+<span class="fc" id="L102">        requireStatus(ReviewTaskStatus.IN_PROGRESS, &quot;通过&quot;);</span>
+<span class="fc" id="L103">        requireAssignee(actorId);</span>
+<span class="fc" id="L104">        this.status = ReviewTaskStatus.RESOLVED;</span>
+<span class="fc" id="L105">        this.resolvedAt = now;</span>
+<span class="fc" id="L106">        bump(now);</span>
+<span class="fc" id="L107">    }</span>
+
+    /** 审核驳回：终态按 reason 定（草稿任务 RESOLVED，其余 DISMISSED）。 */
+    public void reject(long actorId, long expectedVersion, String reasonText, Instant now) {
+<span class="fc" id="L111">        assertVersion(expectedVersion);</span>
+<span class="fc" id="L112">        requireStatus(ReviewTaskStatus.IN_PROGRESS, &quot;驳回&quot;);</span>
+<span class="fc" id="L113">        requireAssignee(actorId);</span>
+<span class="pc bpc" id="L114" title="1 of 4 branches missed.">        this.comment = reasonText == null || reasonText.isBlank()</span>
+<span class="fc" id="L115">                ? null : Guard.requireText(reasonText, 1, 2000, &quot;AI-4012&quot;, &quot;处理意见&quot;);</span>
+<span class="fc" id="L116">        this.status = reason.rejectedStatus();</span>
+<span class="fc" id="L117">        this.resolvedAt = now;</span>
+<span class="fc" id="L118">        bump(now);</span>
+<span class="fc" id="L119">    }</span>
+
+    /** B10-3 请求补充：IN_PROGRESS → WAITING_INFO，必须由任务领取人操作，记录处理意见。 */
+    public void requestInfo(long actorId, long expectedVersion, String note, Instant now) {
+<span class="fc" id="L123">        assertVersion(expectedVersion);</span>
+<span class="fc" id="L124">        requireStatus(ReviewTaskStatus.IN_PROGRESS, &quot;请求补充&quot;);</span>
+<span class="fc" id="L125">        requireAssignee(actorId);</span>
+<span class="pc bpc" id="L126" title="2 of 4 branches missed.">        this.comment = note == null || note.isBlank()</span>
+<span class="pc" id="L127">                ? null : Guard.requireText(note, 1, 2000, &quot;AI-4012&quot;, &quot;补充要求&quot;);</span>
+<span class="fc" id="L128">        this.status = ReviewTaskStatus.WAITING_INFO;</span>
+<span class="fc" id="L129">        bump(now);</span>
+<span class="fc" id="L130">    }</span>
+
+    /** B10-3 重新处理：WAITING_INFO → IN_PROGRESS（补充到位后继续）。 */
+    public void reopen(long actorId, long expectedVersion, Instant now) {
+<span class="fc" id="L134">        assertVersion(expectedVersion);</span>
+<span class="fc" id="L135">        requireStatus(ReviewTaskStatus.WAITING_INFO, &quot;重新处理&quot;);</span>
+<span class="pc bpc" id="L136" title="1 of 4 branches missed.">        if (assigneeId != null &amp;&amp; assigneeId != actorId) {</span>
+<span class="fc" id="L137">            throw new ForbiddenException(&quot;AI-4014&quot;, &quot;只有任务领取人可以重新处理&quot;);</span>
+        }
+<span class="fc" id="L139">        this.status = ReviewTaskStatus.IN_PROGRESS;</span>
+<span class="fc" id="L140">        bump(now);</span>
+<span class="fc" id="L141">    }</span>
+
+    /** B10-3 治理处置：IN_PROGRESS → 指定终态，记录理由。用于 REPORT/SOURCE_INVALID 的维持/隐藏/恢复。 */
+    public void resolve(long actorId, long expectedVersion, ReviewTaskStatus terminal, String note, Instant now) {
+<span class="fc" id="L145">        assertVersion(expectedVersion);</span>
+<span class="fc" id="L146">        requireStatus(ReviewTaskStatus.IN_PROGRESS, &quot;处置&quot;);</span>
+<span class="fc" id="L147">        requireAssignee(actorId);</span>
+<span class="fc bfc" id="L148" title="All 2 branches covered.">        if (!terminal.isTerminal()) {</span>
+<span class="fc" id="L149">            throw new BusinessRuleException(&quot;AI-4012&quot;, &quot;处置目标必须是终态&quot;);</span>
+        }
+<span class="pc bpc" id="L151" title="2 of 4 branches missed.">        this.comment = note == null || note.isBlank()</span>
+<span class="pc" id="L152">                ? null : Guard.requireText(note, 1, 2000, &quot;AI-4012&quot;, &quot;处理意见&quot;);</span>
+<span class="fc" id="L153">        this.status = terminal;</span>
+<span class="fc" id="L154">        this.resolvedAt = now;</span>
+<span class="fc" id="L155">        bump(now);</span>
+<span class="fc" id="L156">    }</span>
+
+    private void bump(Instant now) {
+<span class="fc" id="L159">        this.version++;</span>
+<span class="fc" id="L160">        this.updatedAt = now;</span>
+<span class="fc" id="L161">    }</span>
+
+    private void assertVersion(long expectedVersion) {
+<span class="fc bfc" id="L164" title="All 2 branches covered.">        if (version != expectedVersion) {</span>
+<span class="fc" id="L165">            throw new ConflictException(&quot;AI-4017&quot;, &quot;审核任务已被处理或版本已变化，请刷新后重试&quot;);</span>
+        }
+<span class="fc" id="L167">    }</span>
+
+    private void requireAssignee(long actorId) {
+<span class="pc bpc" id="L170" title="1 of 4 branches missed.">        if (assigneeId == null || assigneeId != actorId) {</span>
+<span class="fc" id="L171">            throw new ForbiddenException(&quot;AI-4014&quot;, &quot;只有任务领取人可以处理该审核&quot;);</span>
+        }
+<span class="fc" id="L173">    }</span>
+
+    private void requireStatus(ReviewTaskStatus expected, String operation) {
+<span class="fc bfc" id="L176" title="All 2 branches covered.">        if (status != expected) {</span>
+<span class="fc" id="L177">            throw new BusinessRuleException(&quot;AI-4012&quot;, &quot;当前状态不允许&quot; + operation + &quot;：&quot; + status);</span>
+        }
+<span class="fc" id="L179">    }</span>
+
+<span class="fc" id="L181">    public long id() { return id; }</span>
+<span class="fc" id="L182">    public long courseId() { return courseId; }</span>
+<span class="fc" id="L183">    public long questionId() { return questionId; }</span>
+<span class="fc" id="L184">    public Long draftId() { return draftId; }</span>
+<span class="fc" id="L185">    public Long runId() { return runId; }</span>
+<span class="fc" id="L186">    public ReviewTaskReason reason() { return reason; }</span>
+<span class="fc" id="L187">    public int priority() { return priority; }</span>
+<span class="fc" id="L188">    public ReviewTaskStatus status() { return status; }</span>
+<span class="fc" id="L189">    public Long assigneeId() { return assigneeId; }</span>
+<span class="fc" id="L190">    public long version() { return version; }</span>
+<span class="fc" id="L191">    public String comment() { return comment; }</span>
+<span class="fc" id="L192">    public String sourceType() { return sourceType; }</span>
+<span class="fc" id="L193">    public Long sourceId() { return sourceId; }</span>
+<span class="fc" id="L194">    public Instant createdAt() { return createdAt; }</span>
+<span class="fc" id="L195">    public Instant updatedAt() { return updatedAt; }</span>
+<span class="fc" id="L196">    public Instant resolvedAt() { return resolvedAt; }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

@@ -1,0 +1,32 @@
+<Slide style={{ width: '1280px', height: '720px', padding: '0px 60px', background: '#FFFFFF', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', justifyContent: 'space-between' }}>
+  <Box style={{ height: 64, background: '#0E3F8C', margin: '0px -60px', padding: '0px 60px', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 18, color: '#D6E4FA' }}>CampusOverflow · 质量与遗留问题</Text>
+    <Text style={{ fontSize: 16, color: '#D6E4FA' }}>团队编号：08</Text>
+  </Box>
+  <Box style={{ height: 590, paddingTop: 22 }}>
+    <Text style={{ fontSize: 34, fontWeight: 'bold', color: '#1E4FA8' }}>当前版本可用，自动化测试与外部依赖仍需补强</Text>
+    <Text style={{ fontSize: 19, color: '#4A5568', marginTop: 8 }}>如实列出已知限制，避免把“功能完成”等同于“所有质量指标已验证”。</Text>
+    <Box style={{ marginTop: 24, height: 318 }}>
+      <Table
+        style={{ width: '100%', height: '100%' }}
+        defaultTextStyle={{ fontSize: 18, textAlign: 'left', color: '#1A2230' }}
+        defaultCellStyle={{ border: { left: { width: 1, color: '#D6DCE5' }, right: { width: 1, color: '#D6DCE5' }, top: { width: 1, color: '#D6DCE5' }, bottom: { width: 1, color: '#D6DCE5' } } }}
+        cells={[
+          [{ text: '问题 / 限制', textStyle: { bold: true, color: '#FFFFFF' }, cellStyle: { background: { color: '#1E4FA8' } } }, { text: '影响', textStyle: { bold: true, color: '#FFFFFF' }, cellStyle: { background: { color: '#1E4FA8' } } }, { text: '改进方向', textStyle: { bold: true, color: '#FFFFFF' }, cellStyle: { background: { color: '#1E4FA8' } } }],
+          ['Qdrant 与 Embedding 依赖云服务', '离线或断网时 AI 检索不可用', '增加本地向量模型与离线降级方案'],
+          ['自动化浏览器 E2E 未配置', '缺少浏览器回归，按 D6 脚本人工联调验证', '后续补 Playwright 用例与回归流水线'],
+          ['AI 引用质量仍需人工评测', '复杂问题可能出现来源覆盖不足', '建立标注集，评估召回率与引用准确率'],
+          ['部署脚本与实际环境存在差异', '干净环境一键启动仍需验证', '统一 docker compose 与本地启动脚本']
+        ]}
+      />
+    </Box>
+    <Box style={{ height: 118, marginTop: 24, background: '#F0F5FC', borderRadius: 10, padding: 18, flexDirection: 'row', alignItems: 'center', gap: 22 }}>
+      <Text style={{ fontSize: 24, fontWeight: 'bold', color: '#1E4FA8', width: 250 }}>未完成用户故事</Text>
+      <Text style={{ fontSize: 20, color: '#1A2230', lineHeight: 1.5, flex: 1 }}>任务书必做模块全部完成，US-01～US-14 均已交付（124/124 点）；#17 单体 PR 的能力已由 #20、#24 分批合并；US-15 为 Won't 范围外评估项。</Text>
+    </Box>
+  </Box>
+  <Box style={{ height: 36, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTop: '1px solid #D6DCE5' }}>
+    <Text style={{ fontSize: 14, color: '#4A5568' }}>CampusOverflow · D1 答辩演示文稿</Text>
+    <Text style={{ fontSize: 15, color: '#1E4FA8' }}>12</Text>
+  </Box>
+</Slide>

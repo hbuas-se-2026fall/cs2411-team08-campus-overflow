@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>WeeklyReport.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Discovery 内容发现 :: domain（纯 Java）</a> &gt; <a href="index.source.html" class="el_package">com.campusoverflow.discovery.domain.weekly</a> &gt; <span class="el_source">WeeklyReport.java</span></div><h1>WeeklyReport.java</h1><pre class="source lang-java linenums">package com.campusoverflow.discovery.domain.weekly;
+
+import com.campusoverflow.shared.domain.BusinessRuleException;
+import java.time.Instant;
+import java.util.List;
+
+/**
+ * 课程周报快照：一周的问答活动汇总，按「课程 + 周」唯一，生成后不再变更。
+ *
+ * &lt;p&gt;为什么是快照而不是实时计算：周报进入教学记录后必须可追溯——统计口径、指标值应固化下来，
+ * 否则以后修改判定规则会让历史周报漂移。因此首次生成即落表，后续读取直接取快照。
+ */
+public class WeeklyReport {
+
+    private static final int RATE_SCALE = 4;
+
+    private final Long id;
+    private final long courseId;
+    private final WeekWindow window;
+    private final long newQuestions;
+    private final long newAnswers;
+    private final long acceptedAnswers;
+    private final long unresolvedQuestions;
+    private final long highGapCount;
+    private final List&lt;TagCount&gt; topTags;
+    private final Instant generatedAt;
+
+    private WeeklyReport(Long id, long courseId, WeekWindow window, long newQuestions, long newAnswers,
+                         long acceptedAnswers, long unresolvedQuestions, long highGapCount,
+<span class="nc" id="L30">                         List&lt;TagCount&gt; topTags, Instant generatedAt) {</span>
+<span class="nc" id="L31">        this.id = id;</span>
+<span class="nc" id="L32">        this.courseId = courseId;</span>
+<span class="nc" id="L33">        this.window = window;</span>
+<span class="nc" id="L34">        this.newQuestions = nonNegative(newQuestions, &quot;newQuestions&quot;);</span>
+<span class="nc" id="L35">        this.newAnswers = nonNegative(newAnswers, &quot;newAnswers&quot;);</span>
+<span class="nc" id="L36">        this.acceptedAnswers = nonNegative(acceptedAnswers, &quot;acceptedAnswers&quot;);</span>
+<span class="nc" id="L37">        this.unresolvedQuestions = nonNegative(unresolvedQuestions, &quot;unresolvedQuestions&quot;);</span>
+<span class="nc" id="L38">        this.highGapCount = nonNegative(highGapCount, &quot;highGapCount&quot;);</span>
+<span class="nc" id="L39">        this.topTags = List.copyOf(topTags);</span>
+<span class="nc" id="L40">        this.generatedAt = generatedAt;</span>
+<span class="nc" id="L41">    }</span>
+
+    public static WeeklyReport generate(long courseId, WeekWindow window, long newQuestions, long newAnswers,
+                                        long acceptedAnswers, long unresolvedQuestions, long highGapCount,
+                                        List&lt;TagCount&gt; topTags, Instant now) {
+<span class="nc bnc" id="L46" title="All 2 branches missed.">        if (window == null) {</span>
+<span class="nc" id="L47">            throw new BusinessRuleException(&quot;DIS-1006&quot;, &quot;周报必须指定统计周&quot;);</span>
+        }
+<span class="nc" id="L49">        return new WeeklyReport(null, courseId, window, newQuestions, newAnswers, acceptedAnswers,</span>
+                unresolvedQuestions, highGapCount, topTags, now);
+    }
+
+    public static WeeklyReport reconstitute(Long id, long courseId, WeekWindow window, long newQuestions,
+                                            long newAnswers, long acceptedAnswers, long unresolvedQuestions,
+                                            long highGapCount, List&lt;TagCount&gt; topTags, Instant generatedAt) {
+<span class="nc" id="L56">        return new WeeklyReport(id, courseId, window, newQuestions, newAnswers, acceptedAnswers,</span>
+                unresolvedQuestions, highGapCount, topTags, generatedAt);
+    }
+
+    public WeeklyReport assignId(long newId) {
+<span class="nc" id="L61">        return new WeeklyReport(newId, courseId, window, newQuestions, newAnswers, acceptedAnswers,</span>
+                unresolvedQuestions, highGapCount, topTags, generatedAt);
+    }
+
+    /** 采纳率 = 本期新增回答中已被采纳的比例；本期无回答时为 0。 */
+    public double acceptanceRate() {
+<span class="nc bnc" id="L67" title="All 2 branches missed.">        if (newAnswers == 0) {</span>
+<span class="nc" id="L68">            return 0.0;</span>
+        }
+<span class="nc" id="L70">        double raw = (double) acceptedAnswers / (double) newAnswers;</span>
+<span class="nc" id="L71">        double factor = Math.pow(10, RATE_SCALE);</span>
+<span class="nc" id="L72">        return Math.round(raw * factor) / factor;</span>
+    }
+
+<span class="nc" id="L75">    public Long id() { return id; }</span>
+<span class="nc" id="L76">    public long courseId() { return courseId; }</span>
+<span class="nc" id="L77">    public WeekWindow window() { return window; }</span>
+<span class="nc" id="L78">    public long newQuestions() { return newQuestions; }</span>
+<span class="nc" id="L79">    public long newAnswers() { return newAnswers; }</span>
+<span class="nc" id="L80">    public long acceptedAnswers() { return acceptedAnswers; }</span>
+<span class="nc" id="L81">    public long unresolvedQuestions() { return unresolvedQuestions; }</span>
+<span class="nc" id="L82">    public long highGapCount() { return highGapCount; }</span>
+<span class="nc" id="L83">    public List&lt;TagCount&gt; topTags() { return topTags; }</span>
+<span class="nc" id="L84">    public Instant generatedAt() { return generatedAt; }</span>
+
+    private static long nonNegative(long value, String field) {
+<span class="nc bnc" id="L87" title="All 2 branches missed.">        if (value &lt; 0) {</span>
+<span class="nc" id="L88">            throw new BusinessRuleException(&quot;DIS-1007&quot;, &quot;周报统计值不能为负：&quot; + field);</span>
+        }
+<span class="nc" id="L90">        return value;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

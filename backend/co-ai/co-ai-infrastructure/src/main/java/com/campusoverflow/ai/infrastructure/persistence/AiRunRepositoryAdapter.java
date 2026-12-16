@@ -3,8 +3,10 @@ package com.campusoverflow.ai.infrastructure.persistence;
 import com.campusoverflow.ai.domain.AiRun;
 import com.campusoverflow.ai.domain.AiRunRepository;
 import com.campusoverflow.ai.domain.AiRunStatus;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Repository;
 
 /** AiRunRepository 的 JPA 实现。 */
@@ -46,5 +48,13 @@ public class AiRunRepositoryAdapter implements AiRunRepository {
     @Override
     public long countByQuestionAndRequester(long questionId, long requesterId) {
         return jpa.countByQuestionIdAndRequesterId(questionId, requesterId);
+    }
+
+    @Override
+    public List<AiRun> findRunningCreatedBefore(Instant createdBefore, int limit) {
+        return jpa.findByStatusAndCreatedAtBeforeOrderByIdAsc(
+                AiRunStatus.RUNNING.name(), createdBefore, PageRequest.of(0, limit)).stream()
+                .map(AiRunJpaEntity::toDomain)
+                .toList();
     }
 }

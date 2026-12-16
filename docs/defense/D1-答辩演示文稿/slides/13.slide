@@ -1,0 +1,37 @@
+<Slide style={{ width: '1280px', height: '720px', padding: '0px 60px', background: '#FFFFFF', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', justifyContent: 'space-between' }}>
+  <Box style={{ height: 64, background: '#0E3F8C', margin: '0px -60px', padding: '0px 60px', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 18, color: '#D6E4FA' }}>CampusOverflow · 回顾与反思</Text>
+    <Text style={{ fontSize: 16, color: '#D6E4FA' }}>团队编号：08</Text>
+  </Box>
+  <Box style={{ height: 590, paddingTop: 22 }}>
+    <Text style={{ fontSize: 34, fontWeight: 'bold', color: '#1E4FA8' }}>最大收获是边界清晰，下一步补齐过程度量</Text>
+    <Text style={{ fontSize: 19, color: '#4A5568', marginTop: 8 }}>反思围绕可复用经验、待改进项和重新决策展开，不重复功能清单。</Text>
+    <Box style={{ flexDirection: 'row', gap: 20, marginTop: 28 }}>
+      <Box style={{ flex: 1, height: 458, background: '#F0F5FC', border: '1px solid #D6DCE5', borderRadius: 10, padding: 22 }}>
+        <Text style={{ fontSize: 25, fontWeight: 'bold', color: '#1E4FA8' }}>做得好的</Text>
+        <Text style={{ fontSize: 20, color: '#1A2230', lineHeight: 1.6, marginTop: 18 }}>上下文边界清楚：跨上下文只走 api 发布语言，ArchUnit 把架构约束变成可执行门禁。</Text>
+        <Text style={{ fontSize: 20, color: '#1A2230', lineHeight: 1.6, marginTop: 12 }}>状态机与账本并用：采纳、积分、AI 任务和资料发布都有明确状态与失败恢复路径。</Text>
+        <Text style={{ fontSize: 20, color: '#1A2230', lineHeight: 1.6, marginTop: 12 }}>资料与 AI 形成闭环：上传、解析、审核、发布、引用、失效均可追溯。</Text>
+      </Box>
+      <Box style={{ flex: 1, height: 458, background: '#F0F5FC', border: '1px solid #D6DCE5', borderRadius: 10, padding: 22 }}>
+        <Text style={{ fontSize: 25, fontWeight: 'bold', color: '#1E4FA8' }}>待改进的</Text>
+        <Text style={{ fontSize: 20, color: '#1A2230', lineHeight: 1.6, marginTop: 18 }}>过程数据归档偏晚：Sprint 故事点、燃尽图、评审记录应在开发时同步沉淀。</Text>
+        <Text style={{ fontSize: 20, color: '#1A2230', lineHeight: 1.6, marginTop: 12 }}>质量指标不够前置：覆盖率、性能和 AI 引用质量应进入每次迭代的验收。</Text>
+        <Text style={{ fontSize: 20, color: '#1A2230', lineHeight: 1.6, marginTop: 12 }}>部署文档与实机环境有偏差：需要持续验证干净环境启动路径。</Text>
+      </Box>
+      <Box style={{ flex: 1, height: 458, background: '#F0F5FC', border: '1px solid #D6DCE5', borderRadius: 10, padding: 22 }}>
+        <Text style={{ fontSize: 25, fontWeight: 'bold', color: '#1E4FA8' }}>若重来会改变</Text>
+        <Text style={{ fontSize: 20, color: '#1A2230', lineHeight: 1.6, marginTop: 18 }}>在 Sprint 1 就建立统一度量看板，把测试、覆盖率、CI、PR 评审和任务状态放在同一处。</Text>
+        <Text style={{ fontSize: 20, color: '#1A2230', lineHeight: 1.6, marginTop: 12 }}>更早冻结资料与 AI 契约：版本、引用、失效和重试规则在联调前形成接口测试。</Text>
+        <Box style={{ marginTop: 20, background: '#FFFFFF', borderRadius: 8, padding: 14 }}>
+          <Text style={{ fontSize: 19, fontWeight: 'bold', color: '#1E4FA8' }}>一句话总结</Text>
+          <Text style={{ fontSize: 19, color: '#1A2230', lineHeight: 1.45, marginTop: 6 }}>先把边界和状态想清楚，再让测试与过程数据持续验证它。</Text>
+        </Box>
+      </Box>
+    </Box>
+  </Box>
+  <Box style={{ height: 36, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTop: '1px solid #D6DCE5' }}>
+    <Text style={{ fontSize: 14, color: '#4A5568' }}>CampusOverflow · D1 答辩演示文稿</Text>
+    <Text style={{ fontSize: 15, color: '#1E4FA8' }}>13</Text>
+  </Box>
+</Slide>

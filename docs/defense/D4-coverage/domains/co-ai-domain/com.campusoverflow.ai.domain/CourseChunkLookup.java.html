@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CourseChunkLookup.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">AI 知识库与 RAG :: domain（纯 Java）</a> &gt; <a href="index.source.html" class="el_package">com.campusoverflow.ai.domain</a> &gt; <span class="el_source">CourseChunkLookup.java</span></div><h1>CourseChunkLookup.java</h1><pre class="source lang-java linenums">package com.campusoverflow.ai.domain;
+
+import java.util.Collection;
+
+/**
+ * 证据块归属校验端口（只读）。Java 终审的最后防线：校验 Python 提交的证据块与引用块
+ * 全部属于该任务绑定的课程，防止伪造/跨课程引用（B09 E5）。
+ */
+public interface CourseChunkLookup {
+
+    /** 给定的块 ID 是否全部存在且属于该课程。 */
+    boolean allBelongToCourse(Collection&lt;Long&gt; chunkIds, long courseId);
+
+    /**
+     * B10-1：给定的块 ID 是否全部存在、属于该课程，且来源版本未失效、状态可用。
+     * 默认委托给旧方法，兼容已有测试桩；基础设施实现会追加 valid_to / material 状态过滤。
+     */
+    default boolean allUsableBelongToCourse(Collection&lt;Long&gt; chunkIds, long courseId) {
+<span class="nc" id="L19">        return allBelongToCourse(chunkIds, courseId);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

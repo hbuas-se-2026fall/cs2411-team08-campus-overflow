@@ -1,0 +1,49 @@
+<Slide style={{ width: '1280px', height: '720px', padding: '0px 60px', background: '#FFFFFF', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', justifyContent: 'space-between' }}>
+  <Box style={{ height: 64, background: '#0E3F8C', margin: '0px -60px', padding: '0px 60px', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 18, color: '#D6E4FA' }}>CampusOverflow · 测试与质量</Text>
+    <Text style={{ fontSize: 16, color: '#D6E4FA' }}>团队编号：08</Text>
+  </Box>
+  <Box style={{ height: 590, paddingTop: 22 }}>
+    <Text style={{ fontSize: 34, fontWeight: 'bold', color: '#1E4FA8' }}>三层测试与架构门禁共同守住交付质量</Text>
+    <Text style={{ fontSize: 19, color: '#4A5568', marginTop: 8 }}>本地全量构建实跑：单元与架构约束 476 条、集成测试 38 条、Python AI 测试 17 条全部通过。</Text>
+    <Box style={{ flexDirection: 'row', gap: 20, marginTop: 18 }}>
+      <Box style={{ flex: 1, height: 105, background: '#E8EFF8', borderRadius: 10, padding: 18 }}>
+        <Text style={{ fontSize: 40, fontWeight: 'bold', color: '#1E4FA8' }}>33</Text>
+        <Text style={{ fontSize: 19, color: '#1A2230', marginTop: 4 }}>Maven 模块全部通过</Text>
+      </Box>
+      <Box style={{ flex: 1, height: 105, background: '#E8EFF8', borderRadius: 10, padding: 18 }}>
+        <Text style={{ fontSize: 40, fontWeight: 'bold', color: '#1E4FA8' }}>17</Text>
+        <Text style={{ fontSize: 19, color: '#1A2230', marginTop: 4 }}>Python AI 服务测试通过</Text>
+      </Box>
+      <Box style={{ flex: 1, height: 105, background: '#E8EFF8', borderRadius: 10, padding: 18 }}>
+        <Text style={{ fontSize: 40, fontWeight: 'bold', color: '#1E4FA8' }}>2 项</Text>
+        <Text style={{ fontSize: 19, color: '#1A2230', marginTop: 4 }}>前端类型检查与生产构建</Text>
+      </Box>
+    </Box>
+    <Box style={{ flexDirection: 'row', gap: 24, marginTop: 18 }}>
+      <Box style={{ flex: 1, height: 240, border: '1px solid #D6DCE5', borderRadius: 10, padding: 20 }}>
+        <Text style={{ fontSize: 23, fontWeight: 'bold', color: '#1A2230' }}>测试金字塔</Text>
+        <Box style={{ flexDirection: 'row', gap: 12, marginTop: 18, alignItems: 'flex-end' }}>
+          <Box style={{ width: 120, height: 100, background: '#E8EFF8', borderRadius: 8, padding: 14, justifyContent: 'flex-end' }}><Text style={{ fontSize: 20, fontWeight: 'bold', color: '#1E4FA8' }}>端到端</Text><Text style={{ fontSize: 16, color: '#4A5568', marginTop: 6 }}>完整用户旅程</Text></Box>
+          <Box style={{ width: 170, height: 125, background: '#D6E4FA', borderRadius: 8, padding: 14, justifyContent: 'flex-end' }}><Text style={{ fontSize: 20, fontWeight: 'bold', color: '#1E4FA8' }}>集成测试</Text><Text style={{ fontSize: 16, color: '#4A5568', marginTop: 6 }}>Controller → DB</Text></Box>
+          <Box style={{ width: 210, height: 150, background: '#B9CFEE', borderRadius: 8, padding: 14, justifyContent: 'flex-end' }}><Text style={{ fontSize: 20, fontWeight: 'bold', color: '#0E3F8C' }}>单元与架构测试</Text><Text style={{ fontSize: 16, color: '#1A2230', marginTop: 6 }}>领域规则 + ArchUnit</Text></Box>
+        </Box>
+      </Box>
+      <Box style={{ flex: 1, height: 240, border: '1px solid #D6DCE5', borderRadius: 10, padding: 20 }}>
+        <Text style={{ fontSize: 23, fontWeight: 'bold', color: '#1A2230' }}>已验证的关键场景</Text>
+        <Text style={{ fontSize: 19, color: '#1A2230', lineHeight: 1.55, marginTop: 14 }}>问答：发布、编辑、投票、采纳与越权拦截。</Text>
+        <Text style={{ fontSize: 19, color: '#1A2230', lineHeight: 1.55, marginTop: 8 }}>声誉：账本只追加、冲正、幂等与积分不足。</Text>
+        <Text style={{ fontSize: 19, color: '#1A2230', lineHeight: 1.55, marginTop: 8 }}>AI：失败重试、任务悬挂治理、引用来源与资料失效。</Text>
+        <Text style={{ fontSize: 19, color: '#1A2230', lineHeight: 1.55, marginTop: 8 }}>架构：跨上下文依赖、分层方向与上下文无环。</Text>
+      </Box>
+    </Box>
+    <Box style={{ height: 70, marginTop: 16, background: '#F0F5FC', borderRadius: 10, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 20 }}>
+      <Text style={{ fontSize: 22, fontWeight: 'bold', color: '#1E4FA8', width: 250 }}>质量证据落点</Text>
+      <Text style={{ fontSize: 19, color: '#1A2230', lineHeight: 1.45, flex: 1 }}>D4：JaCoCo 行/分支覆盖率、缺陷统计、CI 最近 20 次通过率 95%、50 并发 P95 48.62 ms。</Text>
+    </Box>
+  </Box>
+  <Box style={{ height: 36, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTop: '1px solid #D6DCE5' }}>
+    <Text style={{ fontSize: 14, color: '#4A5568' }}>CampusOverflow · D1 答辩演示文稿</Text>
+    <Text style={{ fontSize: 15, color: '#1E4FA8' }}>09</Text>
+  </Box>
+</Slide>

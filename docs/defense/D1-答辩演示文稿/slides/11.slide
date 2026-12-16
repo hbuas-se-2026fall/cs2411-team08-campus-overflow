@@ -1,0 +1,40 @@
+<Slide style={{ width: '1280px', height: '720px', padding: '0px 60px', background: '#FFFFFF', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', justifyContent: 'space-between' }}>
+  <Box style={{ height: 64, background: '#0E3F8C', margin: '0px -60px', padding: '0px 60px', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 18, color: '#D6E4FA' }}>CampusOverflow · 现场演示</Text>
+    <Text style={{ fontSize: 16, color: '#D6E4FA' }}>团队编号：08</Text>
+  </Box>
+  <Box style={{ height: 590, paddingTop: 22 }}>
+    <Text style={{ fontSize: 34, fontWeight: 'bold', color: '#1E4FA8' }}>现场演示：一节课程资料驱动的 AI 答疑闭环</Text>
+    <Text style={{ fontSize: 19, color: '#4A5568', marginTop: 8 }}>6 分钟故事线：登录学生 → 浏览课程 → 提问 → AI 参考与引用 → 教师审核发布。</Text>
+    <Box style={{ flexDirection: 'row', gap: 16, marginTop: 28 }}>
+      <Box style={{ flex: 1, height: 250, background: '#F0F5FC', border: '1px solid #D6DCE5', borderRadius: 10, padding: 18 }}>
+        <Text style={{ fontSize: 18, color: '#1E4FA8', fontWeight: 'bold' }}>00:00–00:50</Text>
+        <Text style={{ fontSize: 23, color: '#1A2230', fontWeight: 'bold', marginTop: 10 }}>登录与进入课程</Text>
+        <Text style={{ fontSize: 19, color: '#1A2230', lineHeight: 1.5, marginTop: 12 }}>使用学生账号 lyh 登录，进入 CS3001「agent开发」，展示课程问题与资料入口。</Text>
+      </Box>
+      <Box style={{ flex: 1, height: 250, background: '#F0F5FC', border: '1px solid #D6DCE5', borderRadius: 10, padding: 18 }}>
+        <Text style={{ fontSize: 18, color: '#1E4FA8', fontWeight: 'bold' }}>00:50–02:00</Text>
+        <Text style={{ fontSize: 23, color: '#1A2230', fontWeight: 'bold', marginTop: 10 }}>发布课程问题</Text>
+        <Text style={{ fontSize: 19, color: '#1A2230', lineHeight: 1.5, marginTop: 12 }}>发布“RAG 如何减少 Agent 幻觉”，绑定课程与标签，展示问题详情和额度提示。</Text>
+      </Box>
+      <Box style={{ flex: 1, height: 250, background: '#F0F5FC', border: '1px solid #D6DCE5', borderRadius: 10, padding: 18 }}>
+        <Text style={{ fontSize: 18, color: '#1E4FA8', fontWeight: 'bold' }}>02:00–03:40</Text>
+        <Text style={{ fontSize: 23, color: '#1A2230', fontWeight: 'bold', marginTop: 10 }}>生成 AI 参考</Text>
+        <Text style={{ fontSize: 19, color: '#1A2230', lineHeight: 1.5, marginTop: 12 }}>展示任务状态、剩余免费次数、引用章节与资料版本，说明解析入库链路。</Text>
+      </Box>
+      <Box style={{ flex: 1, height: 250, background: '#F0F5FC', border: '1px solid #D6DCE5', borderRadius: 10, padding: 18 }}>
+        <Text style={{ fontSize: 18, color: '#1E4FA8', fontWeight: 'bold' }}>03:40–05:20</Text>
+        <Text style={{ fontSize: 23, color: '#1A2230', fontWeight: 'bold', marginTop: 10 }}>教师审核发布</Text>
+        <Text style={{ fontSize: 19, color: '#1A2230', lineHeight: 1.5, marginTop: 12 }}>切换教师账号，进入审核队列，查看草稿与来源，执行发布并回到问题页验证。</Text>
+      </Box>
+    </Box>
+    <Box style={{ height: 150, marginTop: 26, background: '#E8EFF8', borderRadius: 10, padding: 20, flexDirection: 'row', gap: 24, alignItems: 'center' }}>
+      <Box style={{ width: 250 }}><Text style={{ fontSize: 26, fontWeight: 'bold', color: '#1E4FA8' }}>05:20–06:00</Text><Text style={{ fontSize: 21, color: '#1A2230', marginTop: 8 }}>运行一条关键测试</Text></Box>
+      <Text style={{ fontSize: 20, color: '#1A2230', lineHeight: 1.55, flex: 1 }}>现场执行 AI 额度或资料发布相关测试，展示通过结果。若现场故障 2 分钟内未恢复，切换备用录屏。</Text>
+    </Box>
+  </Box>
+  <Box style={{ height: 36, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTop: '1px solid #D6DCE5' }}>
+    <Text style={{ fontSize: 14, color: '#4A5568' }}>CampusOverflow · D1 答辩演示文稿</Text>
+    <Text style={{ fontSize: 15, color: '#1E4FA8' }}>11</Text>
+  </Box>
+</Slide>

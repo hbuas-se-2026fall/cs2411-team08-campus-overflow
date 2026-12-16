@@ -1,0 +1,9 @@
+GROUP,PACKAGE,CLASS,INSTRUCTION_MISSED,INSTRUCTION_COVERED,BRANCH_MISSED,BRANCH_COVERED,LINE_MISSED,LINE_COVERED,COMPLEXITY_MISSED,COMPLEXITY_COVERED,METHOD_MISSED,METHOD_COVERED
+Identity 身份与认证 :: domain（纯 Java）,com.campusoverflow.identity.domain,Course,35,165,6,18,8,41,11,18,5,12
+Identity 身份与认证 :: domain（纯 Java）,com.campusoverflow.identity.domain,User,59,301,14,28,16,68,20,30,7,22
+Identity 身份与认证 :: domain（纯 Java）,com.campusoverflow.identity.domain,CourseRole,4,27,3,1,0,5,2,2,0,2
+Identity 身份与认证 :: domain（纯 Java）,com.campusoverflow.identity.domain,PasswordPolicy,0,37,3,7,0,7,3,3,0,1
+Identity 身份与认证 :: domain（纯 Java）,com.campusoverflow.identity.domain,CourseStatus,0,15,0,0,0,3,0,1,0,1
+Identity 身份与认证 :: domain（纯 Java）,com.campusoverflow.identity.domain,UserStatus,0,15,0,0,0,3,0,1,0,1
+Identity 身份与认证 :: domain（纯 Java）,com.campusoverflow.identity.domain,CourseMember,18,142,3,13,3,36,6,17,3,12
+Identity 身份与认证 :: domain（纯 Java）,com.campusoverflow.identity.domain,CourseMemberStatus,0,15,0,0,0,3,0,1,0,1

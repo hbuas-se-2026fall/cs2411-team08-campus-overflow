@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ReviewActionType.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">AI 知识库与 RAG :: domain（纯 Java）</a> &gt; <a href="index.source.html" class="el_package">com.campusoverflow.ai.domain</a> &gt; <span class="el_source">ReviewActionType.java</span></div><h1>ReviewActionType.java</h1><pre class="source lang-java linenums">package com.campusoverflow.ai.domain;
+
+/** 审核动作类型，写入 ai_review_action 只追加审计表。 */
+<span class="fc" id="L4">public enum ReviewActionType {</span>
+<span class="fc" id="L5">    CLAIM,</span>
+<span class="fc" id="L6">    APPROVE,</span>
+<span class="fc" id="L7">    EDIT_AND_APPROVE,</span>
+<span class="fc" id="L8">    REJECT,</span>
+<span class="fc" id="L9">    FEEDBACK,</span>
+    // B10-3：举报/来源失效治理与补充材料流程
+<span class="fc" id="L11">    REQUEST_INFO,</span>
+<span class="fc" id="L12">    REOPEN,</span>
+<span class="fc" id="L13">    REMIND,</span>
+<span class="fc" id="L14">    HIDE,</span>
+<span class="fc" id="L15">    RESTORE,</span>
+<span class="fc" id="L16">    MODERATE_KEEP</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

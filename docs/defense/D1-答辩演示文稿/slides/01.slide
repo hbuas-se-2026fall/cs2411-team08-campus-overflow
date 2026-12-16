@@ -1,0 +1,28 @@
+<Slide style={{ width: '1280px', height: '720px', padding: '0px', background: '#FFFFFF', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei' }}>
+  <Box style={{ width: '1280px', height: '250px', background: '#0E3F8C', padding: '54px 72px', justifyContent: 'center' }}>
+    <Text style={{ fontSize: 20, color: '#D6E4FA', letterSpacing: 2 }}>《软件工程》课程团队项目 · 答辩演示</Text>
+    <Text style={{ fontSize: 58, fontWeight: 'bold', color: '#FFFFFF', marginTop: 14 }}>CampusOverflow 校园问答平台</Text>
+    <Text style={{ fontSize: 24, color: '#D6E4FA', marginTop: 12 }}>按课程组织问答 · 用可信 AI 参考连接知识</Text>
+  </Box>
+  <Box style={{ padding: '42px 72px 0px 72px', flexDirection: 'row', gap: 28 }}>
+    <Box style={{ flex: 1, height: 274, background: '#F0F5FC', border: '1px solid #D6DCE5', borderRadius: 10, padding: 24 }}>
+      <Text style={{ fontSize: 22, fontWeight: 'bold', color: '#1E4FA8' }}>团队信息</Text>
+      <Text style={{ fontSize: 20, color: '#1A2230', lineHeight: 1.8, marginTop: 16 }}>团队编号：08</Text>
+      <Text style={{ fontSize: 20, color: '#1A2230', lineHeight: 1.8 }}>团队名称：CampusOverflow</Text>
+      <Text style={{ fontSize: 20, color: '#1A2230', lineHeight: 1.8 }}>指导教师：胡春阳</Text>
+      <Text style={{ fontSize: 20, color: '#1A2230', lineHeight: 1.8 }}>专业班级：计科2411</Text>
+    </Box>
+    <Box style={{ flex: 1, height: 274, background: '#F0F5FC', border: '1px solid #D6DCE5', borderRadius: 10, padding: 24 }}>
+      <Text style={{ fontSize: 22, fontWeight: 'bold', color: '#1E4FA8' }}>成员与角色</Text>
+      <Text style={{ fontSize: 19, color: '#1A2230', lineHeight: 1.55, marginTop: 14 }}>姓名：秦子涵　学号：2024117133</Text>
+      <Text style={{ fontSize: 19, color: '#1A2230', lineHeight: 1.55 }}>姓名：曾德崴　学号：2024117125</Text>
+      <Text style={{ fontSize: 19, color: '#1A2230', lineHeight: 1.55 }}>姓名：罗宇昊　学号：2024117131</Text>
+      <Text style={{ fontSize: 19, color: '#1A2230', lineHeight: 1.55 }}>姓名：陆子皓　学号：2024117170</Text>
+      <Text style={{ fontSize: 15, color: '#4A5568', lineHeight: 1.4, marginTop: 8 }}>Scrum 角色：PO 秦子涵｜SM 曾德崴｜AI 后端 罗宇昊｜前端 陆子皓</Text>
+    </Box>
+  </Box>
+  <Box style={{ margin: '28px 72px 0px 72px', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+    <Text style={{ fontSize: 16, color: '#4A5568' }}>仓库地址：github.com/hbuas-se-2026fall/cs2411-team08-campus-overflow</Text>
+    <Text style={{ fontSize: 18, color: '#4A5568' }}>答辩日期：2026年12月17日</Text>
+  </Box>
+</Slide>

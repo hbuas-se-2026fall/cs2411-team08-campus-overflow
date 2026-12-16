@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>KnowledgeGapPolicy.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Discovery 内容发现 :: domain（纯 Java）</a> &gt; <a href="index.source.html" class="el_package">com.campusoverflow.discovery.domain.gap</a> &gt; <span class="el_source">KnowledgeGapPolicy.java</span></div><h1>KnowledgeGapPolicy.java</h1><pre class="source lang-java linenums">package com.campusoverflow.discovery.domain.gap;
+
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * 困惑点规则引擎（纯 Java，无框架依赖）。
+ *
+ * &lt;p&gt;把「学生卡在哪里」转成可解释的分数：每条规则贡献固定分值并留下 {@link GapReason}，
+ * 前端据此说明判定依据，而不是只给一个黑箱排序结果。阈值集中在本类，便于教学口径调整。
+ */
+public final class KnowledgeGapPolicy {
+
+    public static final int NO_ANSWER_POINTS = 40;
+    public static final int NO_ANSWER_STALE_POINTS = 15;
+    public static final int UNSOLVED_POINTS = 20;
+    public static final int UNSOLVED_STALE_POINTS = 10;
+    public static final int NEGATIVE_SCORE_MAX_POINTS = 20;
+    public static final int TAG_CLUSTER_POINTS = 10;
+
+    public static final int NO_ANSWER_STALE_DAYS = 7;
+    public static final int UNSOLVED_STALE_DAYS = 14;
+    public static final int TAG_CLUSTER_MIN_OPEN = 5;
+
+    public static final int HIGH_THRESHOLD = 60;
+    public static final int MEDIUM_THRESHOLD = 30;
+
+    private KnowledgeGapPolicy() {
+    }
+
+    /** 单条困惑点的评估结果。 */
+    public record Assessment(GapCandidate candidate, int gapScore, GapLevel level, List&lt;GapReason&gt; reasons) {
+
+<span class="fc" id="L39">        public Assessment {</span>
+<span class="fc" id="L40">            reasons = List.copyOf(reasons);</span>
+<span class="fc" id="L41">        }</span>
+    }
+
+    /**
+     * 评估一条候选。
+     *
+     * @param clusterOpenCount 该候选所含标签中「未解决数最多」的那个标签的未解决条数，用于共性难点加权
+     */
+    public static Assessment assess(GapCandidate candidate, Instant now, int clusterOpenCount) {
+<span class="fc bfc" id="L50" title="All 2 branches covered.">        if (candidate.accepted()) {</span>
+            // 已采纳即有结论，不再算困惑点（负分也由采纳动作覆盖）
+<span class="fc" id="L52">            return new Assessment(candidate, 0, GapLevel.LOW, List.of());</span>
+        }
+<span class="fc" id="L54">        int score = 0;</span>
+<span class="fc" id="L55">        List&lt;GapReason&gt; reasons = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L56" title="All 2 branches covered.">        if (candidate.answerCount() == 0) {</span>
+<span class="fc" id="L57">            score += NO_ANSWER_POINTS;</span>
+<span class="fc" id="L58">            reasons.add(GapReason.NO_ANSWER);</span>
+<span class="fc bfc" id="L59" title="All 2 branches covered.">            if (isStale(candidate.lastActivityAt(), now, NO_ANSWER_STALE_DAYS)) {</span>
+<span class="fc" id="L60">                score += NO_ANSWER_STALE_POINTS;</span>
+<span class="fc" id="L61">                reasons.add(GapReason.NO_ANSWER_STALE);</span>
+            }
+        } else {
+<span class="fc" id="L64">            score += UNSOLVED_POINTS;</span>
+<span class="fc" id="L65">            reasons.add(GapReason.UNSOLVED);</span>
+<span class="pc bpc" id="L66" title="1 of 2 branches missed.">            if (isStale(candidate.lastActivityAt(), now, UNSOLVED_STALE_DAYS)) {</span>
+<span class="nc" id="L67">                score += UNSOLVED_STALE_POINTS;</span>
+<span class="nc" id="L68">                reasons.add(GapReason.UNSOLVED_STALE);</span>
+            }
+        }
+<span class="fc bfc" id="L71" title="All 2 branches covered.">        if (candidate.score() &lt; 0) {</span>
+<span class="fc" id="L72">            score += Math.min(NEGATIVE_SCORE_MAX_POINTS, -candidate.score() * 2);</span>
+<span class="fc" id="L73">            reasons.add(GapReason.NEGATIVE_SCORE);</span>
+        }
+<span class="fc bfc" id="L75" title="All 2 branches covered.">        if (clusterOpenCount &gt;= TAG_CLUSTER_MIN_OPEN) {</span>
+<span class="fc" id="L76">            score += TAG_CLUSTER_POINTS;</span>
+<span class="fc" id="L77">            reasons.add(GapReason.TAG_CLUSTER);</span>
+        }
+<span class="fc" id="L79">        return new Assessment(candidate, score, levelOf(score), reasons);</span>
+    }
+
+    /** 按分值降序、越久无动静越靠前、问题 ID 兜底保证顺序稳定，并截断到 limit。 */
+    public static List&lt;Assessment&gt; rank(List&lt;GapCandidate&gt; candidates, Instant now,
+                                        Map&lt;String, Integer&gt; openCountByTag, int limit) {
+<span class="fc" id="L85">        return candidates.stream()</span>
+<span class="fc bfc" id="L86" title="All 2 branches covered.">                .filter(candidate -&gt; !candidate.accepted())</span>
+<span class="fc" id="L87">                .map(candidate -&gt; assess(candidate, now, maxOpenCount(candidate, openCountByTag)))</span>
+<span class="pc bpc" id="L88" title="1 of 2 branches missed.">                .filter(assessment -&gt; assessment.gapScore() &gt; 0)</span>
+<span class="fc" id="L89">                .sorted(Comparator</span>
+<span class="fc" id="L90">                        .comparingInt(Assessment::gapScore).reversed()</span>
+<span class="fc" id="L91">                        .thenComparing(assessment -&gt; assessment.candidate().lastActivityAt())</span>
+<span class="pc" id="L92">                        .thenComparingLong(assessment -&gt; assessment.candidate().questionId()))</span>
+<span class="fc" id="L93">                .limit(Math.max(limit, 0))</span>
+<span class="fc" id="L94">                .toList();</span>
+    }
+
+    /** 标签 → 未解决条数，用于共性难点统计（周报复用同一口径）。 */
+    public static Map&lt;String, Integer&gt; countUnresolvedByTag(List&lt;GapCandidate&gt; candidates) {
+<span class="fc" id="L99">        Map&lt;String, Integer&gt; counts = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L100">        candidates.stream()</span>
+<span class="fc" id="L101">                .filter(GapCandidate::unresolved)</span>
+<span class="fc" id="L102">                .forEach(candidate -&gt; candidate.tags()</span>
+<span class="fc" id="L103">                        .forEach(tag -&gt; counts.merge(tag, 1, Integer::sum)));</span>
+<span class="fc" id="L104">        return counts;</span>
+    }
+
+    private static int maxOpenCount(GapCandidate candidate, Map&lt;String, Integer&gt; openCountByTag) {
+<span class="fc" id="L108">        return candidate.tags().stream()</span>
+<span class="fc" id="L109">                .mapToInt(tag -&gt; openCountByTag.getOrDefault(tag, 0))</span>
+<span class="fc" id="L110">                .max()</span>
+<span class="fc" id="L111">                .orElse(0);</span>
+    }
+
+    private static boolean isStale(Instant lastActivityAt, Instant now, int days) {
+<span class="fc" id="L115">        return lastActivityAt.isBefore(now.minus(days, ChronoUnit.DAYS));</span>
+    }
+
+    private static GapLevel levelOf(int score) {
+<span class="fc bfc" id="L119" title="All 2 branches covered.">        if (score &gt;= HIGH_THRESHOLD) {</span>
+<span class="fc" id="L120">            return GapLevel.HIGH;</span>
+        }
+<span class="fc bfc" id="L122" title="All 2 branches covered.">        if (score &gt;= MEDIUM_THRESHOLD) {</span>
+<span class="fc" id="L123">            return GapLevel.MEDIUM;</span>
+        }
+<span class="fc" id="L125">        return GapLevel.LOW;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>
