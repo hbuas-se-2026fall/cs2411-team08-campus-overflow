@@ -1,0 +1,42 @@
+<Slide style={{ width: '1280px', height: '720px', padding: '0px 60px', background: '#FFFFFF', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', justifyContent: 'space-between' }}>
+  <Box style={{ height: 64, background: '#0E3F8C', margin: '0px -60px', padding: '0px 60px', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 18, color: '#D6E4FA' }}>CampusOverflow · 项目概述</Text>
+    <Text style={{ fontSize: 16, color: '#D6E4FA' }}>团队编号：08</Text>
+  </Box>
+  <Box style={{ height: 590, paddingTop: 22 }}>
+    <Text style={{ fontSize: 34, fontWeight: 'bold', color: '#1E4FA8' }}>按课程沉淀问答，并用 AI 连接课程资料</Text>
+    <Text style={{ fontSize: 19, color: '#4A5568', marginTop: 8 }}>产品愿景：让每一门课程的问题、答案与资料可检索、可追溯、可复用。</Text>
+    <Box style={{ flexDirection: 'row', gap: 20, marginTop: 24 }}>
+      <Box style={{ flex: 1, height: 118, background: '#E8EFF8', borderRadius: 10, padding: 18 }}>
+        <Text style={{ fontSize: 42, fontWeight: 'bold', color: '#1E4FA8' }}>9 / 9</Text>
+        <Text style={{ fontSize: 19, color: '#1A2230', marginTop: 4 }}>任务书必做模块完成</Text>
+      </Box>
+      <Box style={{ flex: 1, height: 118, background: '#E8EFF8', borderRadius: 10, padding: 18 }}>
+        <Text style={{ fontSize: 42, fontWeight: 'bold', color: '#1E4FA8' }}>6 组</Text>
+        <Text style={{ fontSize: 19, color: '#1A2230', marginTop: 4 }}>选做能力形成扩展闭环</Text>
+      </Box>
+      <Box style={{ flex: 1, height: 118, background: '#E8EFF8', borderRadius: 10, padding: 18 }}>
+        <Text style={{ fontSize: 42, fontWeight: 'bold', color: '#1E4FA8' }}>3 + 5</Text>
+        <Text style={{ fontSize: 19, color: '#1A2230', marginTop: 4 }}>每题前 3 次免费，后续 5 积分/次</Text>
+      </Box>
+    </Box>
+    <Box style={{ flexDirection: 'row', gap: 24, marginTop: 24 }}>
+      <Box style={{ flex: 1, height: 280, border: '1px solid #D6DCE5', borderRadius: 10, padding: 20 }}>
+        <Text style={{ fontSize: 24, fontWeight: 'bold', color: '#1A2230' }}>目标用户与场景</Text>
+        <Text style={{ fontSize: 20, color: '#1A2230', lineHeight: 1.65, marginTop: 14 }}>学生：按课程提问、搜索、回答、投票与采纳。</Text>
+        <Text style={{ fontSize: 20, color: '#1A2230', lineHeight: 1.65, marginTop: 8 }}>助教 / 教师：维护课程资料、审核 AI 草稿、处理举报与重复问题。</Text>
+        <Text style={{ fontSize: 20, color: '#1A2230', lineHeight: 1.65, marginTop: 8 }}>管理员：管理账号角色、审计记录与治理规则。</Text>
+      </Box>
+      <Box style={{ flex: 1, height: 280, border: '1px solid #D6DCE5', borderRadius: 10, padding: 20 }}>
+        <Text style={{ fontSize: 24, fontWeight: 'bold', color: '#1A2230' }}>已落地的扩展能力</Text>
+        <Text style={{ fontSize: 20, color: '#1A2230', lineHeight: 1.6, marginTop: 14 }}>1. 悬赏与课程预算　2. 通知与排行榜</Text>
+        <Text style={{ fontSize: 20, color: '#1A2230', lineHeight: 1.6, marginTop: 6 }}>3. RAG 知识库与 AI 参考　4. 教师审核与来源治理</Text>
+        <Text style={{ fontSize: 20, color: '#1A2230', lineHeight: 1.6, marginTop: 6 }}>5. 困惑点、周报与重复问题候选　6. 审计、举报与问题合并</Text>
+      </Box>
+    </Box>
+  </Box>
+  <Box style={{ height: 36, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTop: '1px solid #D6DCE5' }}>
+    <Text style={{ fontSize: 14, color: '#8B97A8' }}>CampusOverflow · D1 答辩演示文稿</Text>
+    <Text style={{ fontSize: 15, color: '#1E4FA8' }}>02</Text>
+  </Box>
+</Slide>

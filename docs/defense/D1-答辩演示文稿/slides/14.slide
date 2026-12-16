@@ -1,0 +1,10 @@
+<Slide style={{ width: '1280px', height: '720px', padding: '0px', background: '#0E3F8C', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', justifyContent: 'center', alignItems: 'center' }}>
+  <Box style={{ width: '100%', alignItems: 'center' }}>
+    <Text style={{ fontSize: 24, color: '#D6E4FA', letterSpacing: 2 }}>CampusOverflow · 校园问答平台</Text>
+    <Text style={{ fontSize: 64, fontWeight: 'bold', color: '#FFFFFF', marginTop: 22 }}>感谢聆听，欢迎提问</Text>
+    <Text style={{ fontSize: 24, color: '#D6E4FA', marginTop: 20 }}>项目总结报告 · 敏捷证据 · 测试报告 · Git 协作报告</Text>
+    <Box style={{ width: 520, height: 2, background: '#6F9BD8', marginTop: 34 }} />
+    <Text style={{ fontSize: 20, color: '#D6E4FA', marginTop: 28 }}>团队编号：08　团队名称：CampusOverflow</Text>
+    <Text style={{ fontSize: 18, color: '#AFC8ED', marginTop: 12 }}>仓库地址：github.com/hbuas-se-2026fall/cs2411-team08-campus-overflow</Text>
+  </Box>
+</Slide>

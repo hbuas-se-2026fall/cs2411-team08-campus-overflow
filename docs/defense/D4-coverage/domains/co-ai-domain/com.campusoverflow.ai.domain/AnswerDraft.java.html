@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AnswerDraft.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">AI 知识库与 RAG :: domain（纯 Java）</a> &gt; <a href="index.source.html" class="el_package">com.campusoverflow.ai.domain</a> &gt; <span class="el_source">AnswerDraft.java</span></div><h1>AnswerDraft.java</h1><pre class="source lang-java linenums">package com.campusoverflow.ai.domain;
+
+import com.campusoverflow.shared.domain.BusinessRuleException;
+import com.campusoverflow.shared.domain.Guard;
+import java.time.Instant;
+
+/**
+ * AI 生成的答案草稿。Java 终审通过后落库，状态 PENDING——不写 qa_answer、学生不可见、不发奖励（B09 硬规则）。
+ * B10 审核队列消费后才能成为正式回答。
+ */
+public class AnswerDraft {
+
+    private final long id;
+    private final long runId;
+    private final long questionId;
+    private final String content;
+    private final String citationsJson;
+    private final String evidenceVersion;
+    private DraftStatus status;
+    private final Instant createdAt;
+
+    private AnswerDraft(long id, long runId, long questionId, String content, String citationsJson,
+<span class="nc" id="L23">                        String evidenceVersion, DraftStatus status, Instant createdAt) {</span>
+<span class="nc" id="L24">        this.id = id;</span>
+<span class="nc" id="L25">        this.runId = runId;</span>
+<span class="nc" id="L26">        this.questionId = questionId;</span>
+<span class="nc" id="L27">        this.content = content;</span>
+<span class="nc" id="L28">        this.citationsJson = citationsJson;</span>
+<span class="nc" id="L29">        this.evidenceVersion = evidenceVersion;</span>
+<span class="nc" id="L30">        this.status = status;</span>
+<span class="nc" id="L31">        this.createdAt = createdAt;</span>
+<span class="nc" id="L32">    }</span>
+
+    /** 终审通过，新建待审核草稿。 */
+    public static AnswerDraft pending(long id, long runId, long questionId, String content,
+                                      String citationsJson, String evidenceVersion, Instant now) {
+<span class="nc" id="L37">        return new AnswerDraft(</span>
+                id, runId, questionId,
+<span class="nc" id="L39">                Guard.requireText(content, 1, 30000, &quot;AI-4003&quot;, &quot;草稿正文&quot;),</span>
+<span class="nc" id="L40">                Guard.requireText(citationsJson, 2, 8000, &quot;AI-4003&quot;, &quot;引用 JSON&quot;),</span>
+<span class="nc" id="L41">                Guard.requireText(evidenceVersion, 1, 100, &quot;AI-4003&quot;, &quot;证据版本&quot;),</span>
+                DraftStatus.PENDING,
+<span class="nc" id="L43">                Guard.requireNonNull(now, &quot;AI-4003&quot;, &quot;创建时间&quot;));</span>
+    }
+
+    public static AnswerDraft reconstitute(long id, long runId, long questionId, String content,
+                                           String citationsJson, String evidenceVersion, DraftStatus status,
+                                           Instant createdAt) {
+<span class="nc" id="L49">        return new AnswerDraft(id, runId, questionId, content, citationsJson, evidenceVersion, status, createdAt);</span>
+    }
+
+    /** B10 审核通过（本批不触发，预留行为）。 */
+    public void approve() {
+<span class="nc" id="L54">        requirePending();</span>
+<span class="nc" id="L55">        this.status = DraftStatus.APPROVED;</span>
+<span class="nc" id="L56">    }</span>
+
+    /** B10 审核拒绝（本批不触发，预留行为）。 */
+    public void reject() {
+<span class="nc" id="L60">        requirePending();</span>
+<span class="nc" id="L61">        this.status = DraftStatus.REJECTED;</span>
+<span class="nc" id="L62">    }</span>
+
+    private void requirePending() {
+<span class="nc bnc" id="L65" title="All 2 branches missed.">        if (status != DraftStatus.PENDING) {</span>
+<span class="nc" id="L66">            throw new BusinessRuleException(&quot;AI-4004&quot;, &quot;仅待审核草稿可推进：&quot; + status);</span>
+        }
+<span class="nc" id="L68">    }</span>
+
+<span class="nc" id="L70">    public long id() { return id; }</span>
+<span class="nc" id="L71">    public long runId() { return runId; }</span>
+<span class="nc" id="L72">    public long questionId() { return questionId; }</span>
+<span class="nc" id="L73">    public String content() { return content; }</span>
+<span class="nc" id="L74">    public String citationsJson() { return citationsJson; }</span>
+<span class="nc" id="L75">    public String evidenceVersion() { return evidenceVersion; }</span>
+<span class="nc" id="L76">    public DraftStatus status() { return status; }</span>
+<span class="nc" id="L77">    public Instant createdAt() { return createdAt; }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

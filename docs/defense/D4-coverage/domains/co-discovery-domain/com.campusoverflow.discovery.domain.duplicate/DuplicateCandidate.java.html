@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DuplicateCandidate.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Discovery 内容发现 :: domain（纯 Java）</a> &gt; <a href="index.source.html" class="el_package">com.campusoverflow.discovery.domain.duplicate</a> &gt; <span class="el_source">DuplicateCandidate.java</span></div><h1>DuplicateCandidate.java</h1><pre class="source lang-java linenums">package com.campusoverflow.discovery.domain.duplicate;
+
+import com.campusoverflow.shared.domain.BusinessRuleException;
+import com.campusoverflow.shared.domain.ConflictException;
+import java.time.Instant;
+import java.util.List;
+
+/**
+ * 重复问题候选：(课程, 源问题, 目标问题) 唯一，源 ID 恒小于目标 ID，保证同一对问题只有一条记录。
+ *
+ * &lt;p&gt;状态机有两个终态迁移 PENDING → DISMISSED / PENDING → MERGED；重复扫描只刷新相似度与证据，
+ * 不把已处置的候选唤回，否则教师每次处置都会被下一次扫描推翻。
+ */
+public class DuplicateCandidate {
+
+    private final Long id;
+    private final long courseId;
+    private final long sourceQuestionId;
+    private final long targetQuestionId;
+    private final double similarity;
+    private final List&lt;String&gt; sharedTags;
+    private final DuplicateStatus status;
+    private final Instant detectedAt;
+    private final Long handledBy;
+    private final Instant handledAt;
+
+    private DuplicateCandidate(Long id, long courseId, long sourceQuestionId, long targetQuestionId,
+                               double similarity, List&lt;String&gt; sharedTags, DuplicateStatus status,
+<span class="fc" id="L29">                               Instant detectedAt, Long handledBy, Instant handledAt) {</span>
+<span class="pc bpc" id="L30" title="1 of 2 branches missed.">        if (sourceQuestionId &gt;= targetQuestionId) {</span>
+<span class="nc" id="L31">            throw new BusinessRuleException(&quot;DIS-1011&quot;, &quot;候选问题对必须以 ID 较小者为源问题&quot;);</span>
+        }
+<span class="pc bpc" id="L33" title="2 of 4 branches missed.">        if (similarity &lt;= 0 || similarity &gt; 1) {</span>
+<span class="nc" id="L34">            throw new BusinessRuleException(&quot;DIS-1010&quot;, &quot;相似度需在 0–1 之间&quot;);</span>
+        }
+<span class="fc" id="L36">        this.id = id;</span>
+<span class="fc" id="L37">        this.courseId = courseId;</span>
+<span class="fc" id="L38">        this.sourceQuestionId = sourceQuestionId;</span>
+<span class="fc" id="L39">        this.targetQuestionId = targetQuestionId;</span>
+<span class="fc" id="L40">        this.similarity = similarity;</span>
+<span class="fc" id="L41">        this.sharedTags = List.copyOf(sharedTags);</span>
+<span class="fc" id="L42">        this.status = status;</span>
+<span class="fc" id="L43">        this.detectedAt = detectedAt;</span>
+<span class="fc" id="L44">        this.handledBy = handledBy;</span>
+<span class="fc" id="L45">        this.handledAt = handledAt;</span>
+<span class="fc" id="L46">    }</span>
+
+    public static DuplicateCandidate detect(long courseId, long sourceQuestionId, long targetQuestionId,
+                                            double similarity, List&lt;String&gt; sharedTags, Instant now) {
+<span class="fc" id="L50">        return new DuplicateCandidate(null, courseId, sourceQuestionId, targetQuestionId, similarity,</span>
+                sharedTags, DuplicateStatus.PENDING, now, null, null);
+    }
+
+    public static DuplicateCandidate reconstitute(Long id, long courseId, long sourceQuestionId,
+                                                  long targetQuestionId, double similarity,
+                                                  List&lt;String&gt; sharedTags, DuplicateStatus status,
+                                                  Instant detectedAt, Long handledBy, Instant handledAt) {
+<span class="nc" id="L58">        return new DuplicateCandidate(id, courseId, sourceQuestionId, targetQuestionId, similarity,</span>
+                sharedTags, status, detectedAt, handledBy, handledAt);
+    }
+
+    public DuplicateCandidate assignId(long newId) {
+<span class="nc" id="L63">        return new DuplicateCandidate(newId, courseId, sourceQuestionId, targetQuestionId, similarity,</span>
+                sharedTags, status, detectedAt, handledBy, handledAt);
+    }
+
+    /** 重新扫描时刷新相似度与证据，保留处置状态与首次发现时间。 */
+    public DuplicateCandidate refresh(double newSimilarity, List&lt;String&gt; newSharedTags) {
+<span class="nc" id="L69">        return new DuplicateCandidate(id, courseId, sourceQuestionId, targetQuestionId, newSimilarity,</span>
+                newSharedTags, status, detectedAt, handledBy, handledAt);
+    }
+
+    /** 忽略候选；已忽略时保持首次处置人与时间为准（幂等）。已合并的候选不能再被忽略。 */
+    public DuplicateCandidate dismiss(long operatorId, Instant now) {
+<span class="pc bpc" id="L75" title="1 of 2 branches missed.">        if (status == DuplicateStatus.DISMISSED) {</span>
+<span class="nc" id="L76">            return this;</span>
+        }
+<span class="fc bfc" id="L78" title="All 2 branches covered.">        if (status == DuplicateStatus.MERGED) {</span>
+<span class="fc" id="L79">            throw new ConflictException(&quot;DIS-1012&quot;, &quot;该候选已完成合并，不能再忽略&quot;);</span>
+        }
+<span class="fc" id="L81">        return new DuplicateCandidate(id, courseId, sourceQuestionId, targetQuestionId, similarity,</span>
+<span class="fc" id="L82">                sharedTags, DuplicateStatus.DISMISSED, detectedAt, operatorId, now);</span>
+    }
+
+    /**
+     * 标记候选已合并；已合并时保持首次处置人与时间（幂等），已忽略时拒绝。
+     *
+     * &lt;p&gt;只有 PENDING 才能走到合并：忽略是教师的明确判断，事后仍可人工合并问题，
+     * 但那是另一条入口，不能借候选状态「翻案」。
+     */
+    public DuplicateCandidate markMerged(long operatorId, Instant now) {
+<span class="fc bfc" id="L92" title="All 2 branches covered.">        if (status == DuplicateStatus.MERGED) {</span>
+<span class="fc" id="L93">            return this;</span>
+        }
+<span class="fc bfc" id="L95" title="All 2 branches covered.">        if (status == DuplicateStatus.DISMISSED) {</span>
+<span class="fc" id="L96">            throw new ConflictException(&quot;DIS-1012&quot;, &quot;该候选已被忽略，不能合并&quot;);</span>
+        }
+<span class="fc" id="L98">        return new DuplicateCandidate(id, courseId, sourceQuestionId, targetQuestionId, similarity,</span>
+<span class="fc" id="L99">                sharedTags, DuplicateStatus.MERGED, detectedAt, operatorId, now);</span>
+    }
+
+    public boolean pending() {
+<span class="pc bpc" id="L103" title="1 of 2 branches missed.">        return status == DuplicateStatus.PENDING;</span>
+    }
+
+    public boolean merged() {
+<span class="pc bpc" id="L107" title="1 of 2 branches missed.">        return status == DuplicateStatus.MERGED;</span>
+    }
+
+    public boolean belongsTo(long expectedCourseId) {
+<span class="nc bnc" id="L111" title="All 2 branches missed.">        return courseId == expectedCourseId;</span>
+    }
+
+<span class="nc" id="L114">    public Long id() { return id; }</span>
+<span class="nc" id="L115">    public long courseId() { return courseId; }</span>
+<span class="nc" id="L116">    public long sourceQuestionId() { return sourceQuestionId; }</span>
+<span class="nc" id="L117">    public long targetQuestionId() { return targetQuestionId; }</span>
+<span class="nc" id="L118">    public double similarity() { return similarity; }</span>
+<span class="nc" id="L119">    public List&lt;String&gt; sharedTags() { return sharedTags; }</span>
+<span class="fc" id="L120">    public DuplicateStatus status() { return status; }</span>
+<span class="nc" id="L121">    public Instant detectedAt() { return detectedAt; }</span>
+<span class="fc" id="L122">    public Long handledBy() { return handledBy; }</span>
+<span class="fc" id="L123">    public Instant handledAt() { return handledAt; }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

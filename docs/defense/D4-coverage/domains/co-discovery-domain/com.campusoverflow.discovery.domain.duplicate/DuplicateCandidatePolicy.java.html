@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DuplicateCandidatePolicy.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Discovery 内容发现 :: domain（纯 Java）</a> &gt; <a href="index.source.html" class="el_package">com.campusoverflow.discovery.domain.duplicate</a> &gt; <span class="el_source">DuplicateCandidatePolicy.java</span></div><h1>DuplicateCandidatePolicy.java</h1><pre class="source lang-java linenums">package com.campusoverflow.discovery.domain.duplicate;
+
+import com.campusoverflow.shared.domain.BusinessRuleException;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * 重复问题候选的判定规则（纯规则引擎，可解释、可单测）。
+ *
+ * &lt;p&gt;为什么用「标题字二元 Jaccard」而不是向量检索：重复问题的核心特征是标题几乎同义，
+ * 中文标题用字符二元组（bigram）做集合相似度即可稳定命中；相比引入 embedding，
+ * 它零依赖、结果确定、可向教师解释「为什么判为重复」。标签重叠作为辅助证据随候选一起展示，
+ * 不参与打分——同标签不同题（如都属于「数据结构」）太常见，作为门槛会淹没真实重复。
+ */
+public final class DuplicateCandidatePolicy {
+
+    /** 默认相似度门槛：标题字符二元 Jaccard ≥ 0.5。 */
+    public static final double DEFAULT_MIN_SIMILARITY = 0.5;
+
+    private static final int SIMILARITY_SCALE = 4;
+
+    private DuplicateCandidatePolicy() {
+    }
+
+    /** 标题相似度：小写化、去符号后按字符二元组求 Jaccard。 */
+    public static double titleSimilarity(String left, String right) {
+<span class="fc" id="L28">        String a = normalize(left);</span>
+<span class="fc" id="L29">        String b = normalize(right);</span>
+<span class="pc bpc" id="L30" title="1 of 4 branches missed.">        if (a.isEmpty() || b.isEmpty()) {</span>
+<span class="fc" id="L31">            return 0.0;</span>
+        }
+<span class="fc bfc" id="L33" title="All 2 branches covered.">        if (a.equals(b)) {</span>
+<span class="fc" id="L34">            return 1.0;</span>
+        }
+<span class="fc" id="L36">        Set&lt;String&gt; gramsA = bigrams(a);</span>
+<span class="fc" id="L37">        Set&lt;String&gt; gramsB = bigrams(b);</span>
+<span class="pc bpc" id="L38" title="2 of 4 branches missed.">        if (gramsA.isEmpty() || gramsB.isEmpty()) {</span>
+<span class="nc" id="L39">            return 0.0;</span>
+        }
+<span class="fc" id="L41">        int shared = 0;</span>
+<span class="fc bfc" id="L42" title="All 2 branches covered.">        for (String gram : gramsA) {</span>
+<span class="fc bfc" id="L43" title="All 2 branches covered.">            if (gramsB.contains(gram)) {</span>
+<span class="fc" id="L44">                shared++;</span>
+            }
+<span class="fc" id="L46">        }</span>
+<span class="fc" id="L47">        int union = gramsA.size() + gramsB.size() - shared;</span>
+<span class="pc bpc" id="L48" title="1 of 2 branches missed.">        return union == 0 ? 0.0 : round((double) shared / union);</span>
+    }
+
+    /**
+     * 在课程内两两比对，返回达到门槛的候选对。
+     *
+     * &lt;p&gt;输出顺序：相似度降序 → 源问题 ID 升序 → 目标问题 ID 升序，保证同一批数据每次扫描结果一致
+     * （前端翻页与测试断言都依赖这个确定性）。
+     */
+    public static List&lt;Match&gt; detect(List&lt;QuestionProfile&gt; profiles, double minSimilarity, int limit) {
+<span class="fc bfc" id="L58" title="All 4 branches covered.">        if (minSimilarity &lt;= 0 || minSimilarity &gt; 1) {</span>
+<span class="fc" id="L59">            throw new BusinessRuleException(&quot;DIS-1010&quot;, &quot;相似度门槛需在 0–1 之间&quot;);</span>
+        }
+<span class="pc bpc" id="L61" title="1 of 2 branches missed.">        if (limit &lt; 1) {</span>
+<span class="nc" id="L62">            throw new BusinessRuleException(&quot;DIS-1003&quot;, &quot;返回条数需大于 0&quot;);</span>
+        }
+<span class="fc" id="L64">        List&lt;QuestionProfile&gt; ordered = profiles.stream()</span>
+<span class="fc" id="L65">                .sorted((x, y) -&gt; Long.compare(x.questionId(), y.questionId()))</span>
+<span class="fc" id="L66">                .toList();</span>
+<span class="fc" id="L67">        List&lt;Match&gt; matches = new java.util.ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L68" title="All 2 branches covered.">        for (int i = 0; i &lt; ordered.size(); i++) {</span>
+<span class="fc bfc" id="L69" title="All 2 branches covered.">            for (int j = i + 1; j &lt; ordered.size(); j++) {</span>
+<span class="fc" id="L70">                QuestionProfile source = ordered.get(i);</span>
+<span class="fc" id="L71">                QuestionProfile target = ordered.get(j);</span>
+<span class="fc" id="L72">                double similarity = titleSimilarity(source.title(), target.title());</span>
+<span class="fc bfc" id="L73" title="All 2 branches covered.">                if (similarity + 1e-9 &lt; minSimilarity) {</span>
+<span class="fc" id="L74">                    continue;</span>
+                }
+<span class="fc" id="L76">                matches.add(new Match(source.questionId(), target.questionId(), similarity,</span>
+<span class="fc" id="L77">                        sharedTags(source.tags(), target.tags())));</span>
+            }
+        }
+<span class="fc" id="L80">        return matches.stream()</span>
+<span class="fc" id="L81">                .sorted(java.util.Comparator</span>
+<span class="fc" id="L82">                        .comparingDouble(Match::similarity).reversed()</span>
+<span class="fc" id="L83">                        .thenComparingLong(Match::sourceQuestionId)</span>
+<span class="fc" id="L84">                        .thenComparingLong(Match::targetQuestionId))</span>
+<span class="fc" id="L85">                .limit(limit)</span>
+<span class="fc" id="L86">                .toList();</span>
+    }
+
+    /** 共享标签（按字典序），作为教师判断的辅助证据。 */
+    public static List&lt;String&gt; sharedTags(List&lt;String&gt; left, List&lt;String&gt; right) {
+<span class="fc" id="L91">        Set&lt;String&gt; other = new HashSet&lt;&gt;(right);</span>
+<span class="fc" id="L92">        return left.stream().filter(other::contains).distinct().sorted().toList();</span>
+    }
+
+    private static String normalize(String raw) {
+<span class="fc bfc" id="L96" title="All 2 branches covered.">        if (raw == null) {</span>
+<span class="fc" id="L97">            return &quot;&quot;;</span>
+        }
+<span class="fc" id="L99">        StringBuilder text = new StringBuilder(raw.length());</span>
+<span class="fc" id="L100">        raw.toLowerCase(java.util.Locale.ROOT).codePoints()</span>
+<span class="fc" id="L101">                .filter(Character::isLetterOrDigit)</span>
+<span class="fc" id="L102">                .forEach(text::appendCodePoint);</span>
+<span class="fc" id="L103">        return text.toString();</span>
+    }
+
+    private static Set&lt;String&gt; bigrams(String text) {
+<span class="fc" id="L107">        Set&lt;String&gt; grams = new HashSet&lt;&gt;();</span>
+<span class="fc bfc" id="L108" title="All 2 branches covered.">        for (int i = 0; i + 2 &lt;= text.length(); i++) {</span>
+<span class="fc" id="L109">            grams.add(text.substring(i, i + 2));</span>
+        }
+<span class="fc" id="L111">        return grams;</span>
+    }
+
+    private static double round(double value) {
+<span class="fc" id="L115">        double factor = Math.pow(10, SIMILARITY_SCALE);</span>
+<span class="fc" id="L116">        return Math.round(value * factor) / factor;</span>
+    }
+
+    /** 一对候选问题及其判定依据。 */
+<span class="fc" id="L120">    public record Match(long sourceQuestionId, long targetQuestionId, double similarity,</span>
+                        List&lt;String&gt; sharedTags) {
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

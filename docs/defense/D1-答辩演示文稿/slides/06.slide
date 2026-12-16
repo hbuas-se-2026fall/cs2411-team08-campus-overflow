@@ -1,0 +1,52 @@
+<Slide style={{ width: '1280px', height: '720px', padding: '0px 60px', background: '#FFFFFF', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', justifyContent: 'space-between' }}>
+  <Box style={{ height: 64, background: '#0E3F8C', margin: '0px -60px', padding: '0px 60px', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 18, color: '#D6E4FA' }}>CampusOverflow · 架构设计</Text>
+    <Text style={{ fontSize: 16, color: '#D6E4FA' }}>团队编号：08</Text>
+  </Box>
+  <Box style={{ height: 590, paddingTop: 22 }}>
+    <Text style={{ fontSize: 34, fontWeight: 'bold', color: '#1E4FA8' }}>模块化单体隔离上下文，复用初始认证能力</Text>
+    <Text style={{ fontSize: 19, color: '#4A5568', marginTop: 8 }}>Java 21 + Spring Boot 3.4.5；React + TypeScript；Python FastAPI 承担文档解析与 RAG。</Text>
+    <Box style={{ flexDirection: 'row', gap: 24, marginTop: 18 }}>
+      <Box style={{ width: 720, height: 450, background: '#F7F9FC', border: '1px solid #D6DCE5', borderRadius: 10, padding: 20 }}>
+        <Text style={{ fontSize: 23, fontWeight: 'bold', color: '#1A2230' }}>系统分层与上下文</Text>
+        <Box style={{ height: 66, background: '#E8EFF8', borderRadius: 8, padding: 14, marginTop: 14, alignItems: 'center' }}>
+          <Text style={{ fontSize: 21, fontWeight: 'bold', color: '#1E4FA8' }}>前端：React / TypeScript / Vite</Text>
+          <Text style={{ fontSize: 17, color: '#4A5568', marginTop: 4 }}>课程、问答、教师审核、资料上传、AI 参考与通知</Text>
+        </Box>
+        <Text style={{ fontSize: 24, color: '#1E4FA8', textAlign: 'center', marginTop: 6 }}>↓ REST / CSRF / Session</Text>
+        <Box style={{ height: 150, background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: 8, padding: 14, marginTop: 6 }}>
+          <Text style={{ fontSize: 21, fontWeight: 'bold', color: '#1E4FA8', textAlign: 'center' }}>后端模块化单体 · DDD + 六边形架构</Text>
+          <Box style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
+            <Box style={{ flex: 1, background: '#F0F5FC', borderRadius: 6, padding: 10 }}><Text style={{ fontSize: 17, color: '#1A2230', textAlign: 'center' }}>identity</Text></Box>
+            <Box style={{ flex: 1, background: '#F0F5FC', borderRadius: 6, padding: 10 }}><Text style={{ fontSize: 17, color: '#1A2230', textAlign: 'center' }}>qa</Text></Box>
+            <Box style={{ flex: 1, background: '#F0F5FC', borderRadius: 6, padding: 10 }}><Text style={{ fontSize: 17, color: '#1A2230', textAlign: 'center' }}>reputation</Text></Box>
+            <Box style={{ flex: 1, background: '#F0F5FC', borderRadius: 6, padding: 10 }}><Text style={{ fontSize: 17, color: '#1A2230', textAlign: 'center' }}>discovery</Text></Box>
+            <Box style={{ flex: 1, background: '#F0F5FC', borderRadius: 6, padding: 10 }}><Text style={{ fontSize: 17, color: '#1A2230', textAlign: 'center' }}>ai</Text></Box>
+          </Box>
+          <Text style={{ fontSize: 16, color: '#4A5568', textAlign: 'center', marginTop: 10 }}>跨上下文只依赖对方 api 发布语言；ArchUnit 强制无环与分层</Text>
+        </Box>
+        <Text style={{ fontSize: 24, color: '#1E4FA8', textAlign: 'center', marginTop: 6 }}>↓</Text>
+        <Box style={{ flexDirection: 'row', gap: 10, marginTop: 6 }}>
+          <Box style={{ flex: 1, height: 58, background: '#E8EFF8', borderRadius: 8, padding: 10, alignItems: 'center' }}><Text style={{ fontSize: 18, color: '#1A2230' }}>MySQL 8</Text></Box>
+          <Box style={{ flex: 1, height: 58, background: '#E8EFF8', borderRadius: 8, padding: 10, alignItems: 'center' }}><Text style={{ fontSize: 18, color: '#1A2230' }}>Redis</Text></Box>
+          <Box style={{ flex: 1, height: 58, background: '#E8EFF8', borderRadius: 8, padding: 10, alignItems: 'center' }}><Text style={{ fontSize: 18, color: '#1A2230' }}>Neo4j</Text></Box>
+          <Box style={{ flex: 1, height: 58, background: '#E8EFF8', borderRadius: 8, padding: 10, alignItems: 'center' }}><Text style={{ fontSize: 18, color: '#1A2230' }}>Qdrant</Text></Box>
+        </Box>
+      </Box>
+      <Box style={{ flex: 1, height: 450, border: '1px solid #D6DCE5', borderRadius: 10, padding: 20 }}>
+        <Text style={{ fontSize: 23, fontWeight: 'bold', color: '#1A2230' }}>技术选型与理由</Text>
+        <Text style={{ fontSize: 18, color: '#1A2230', lineHeight: 1.45, marginTop: 14 }}>后端：Spring Boot 3.4.5 + JDK 21，模块化单体降低分布式运维成本。</Text>
+        <Text style={{ fontSize: 18, color: '#1A2230', lineHeight: 1.45, marginTop: 10 }}>数据：MySQL 事务账本；Redis 会话与缓存；Neo4j 关系推荐。</Text>
+        <Text style={{ fontSize: 18, color: '#1A2230', lineHeight: 1.45, marginTop: 10 }}>AI：FastAPI + markitdown + DashScope Embedding + Qdrant。</Text>
+        <Box style={{ marginTop: 18, background: '#F0F5FC', borderRadius: 8, padding: 14 }}>
+          <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#1E4FA8' }}>与初始版本集成</Text>
+          <Text style={{ fontSize: 18, color: '#1A2230', lineHeight: 1.5, marginTop: 8 }}>复用用户模型、注册登录、Spring Security 与 Redis 会话；在其上扩展课程成员、问答与 AI 上下文。</Text>
+        </Box>
+      </Box>
+    </Box>
+  </Box>
+  <Box style={{ height: 36, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTop: '1px solid #D6DCE5' }}>
+    <Text style={{ fontSize: 14, color: '#4A5568' }}>CampusOverflow · D1 答辩演示文稿</Text>
+    <Text style={{ fontSize: 15, color: '#1E4FA8' }}>06</Text>
+  </Box>
+</Slide>

@@ -1,0 +1,43 @@
+<Slide style={{ width: '1280px', height: '720px', padding: '0px 60px', background: '#FFFFFF', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', justifyContent: 'space-between' }}>
+  <Box style={{ height: 64, background: '#0E3F8C', margin: '0px -60px', padding: '0px 60px', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 18, color: '#D6E4FA' }}>CampusOverflow · Git 协作</Text>
+    <Text style={{ fontSize: 16, color: '#D6E4FA' }}>团队编号：08</Text>
+  </Box>
+  <Box style={{ height: 590, paddingTop: 22 }}>
+    <Text style={{ fontSize: 34, fontWeight: 'bold', color: '#1E4FA8' }}>GitHub Flow 让每次变更可评审、可追溯</Text>
+    <Text style={{ fontSize: 19, color: '#4A5568', marginTop: 8 }}>main 保持可发布；功能分支短生命周期；PR 关联 Issue、测试结果与评审意见。</Text>
+    <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 28 }}>
+      <Box style={{ width: 220, height: 86, background: '#E8EFF8', borderRadius: 10, padding: 16, alignItems: 'center' }}><Text style={{ fontSize: 22, fontWeight: 'bold', color: '#1E4FA8' }}>Issue / 用户故事</Text><Text style={{ fontSize: 17, color: '#4A5568', marginTop: 6 }}>明确验收标准</Text></Box>
+      <Text style={{ fontSize: 30, color: '#1E4FA8' }}>→</Text>
+      <Box style={{ width: 220, height: 86, background: '#E8EFF8', borderRadius: 10, padding: 16, alignItems: 'center' }}><Text style={{ fontSize: 22, fontWeight: 'bold', color: '#1E4FA8' }}>feature 分支</Text><Text style={{ fontSize: 17, color: '#4A5568', marginTop: 6 }}>小步提交</Text></Box>
+      <Text style={{ fontSize: 30, color: '#1E4FA8' }}>→</Text>
+      <Box style={{ width: 220, height: 86, background: '#E8EFF8', borderRadius: 10, padding: 16, alignItems: 'center' }}><Text style={{ fontSize: 22, fontWeight: 'bold', color: '#1E4FA8' }}>Pull Request</Text><Text style={{ fontSize: 17, color: '#4A5568', marginTop: 6 }}>评审 + 检查</Text></Box>
+      <Text style={{ fontSize: 30, color: '#1E4FA8' }}>→</Text>
+      <Box style={{ width: 220, height: 86, background: '#E8EFF8', borderRadius: 10, padding: 16, alignItems: 'center' }}><Text style={{ fontSize: 22, fontWeight: 'bold', color: '#1E4FA8' }}>合并 main</Text><Text style={{ fontSize: 17, color: '#4A5568', marginTop: 6 }}>可发布状态</Text></Box>
+    </Box>
+    <Box style={{ flexDirection: 'row', gap: 24, marginTop: 28 }}>
+      <Box style={{ flex: 1, height: 280, border: '1px solid #D6DCE5', borderRadius: 10, padding: 20 }}>
+        <Text style={{ fontSize: 23, fontWeight: 'bold', color: '#1A2230' }}>本批功能分支示例</Text>
+        <Box style={{ marginTop: 16, background: '#F0F5FC', borderRadius: 8, padding: 14 }}>
+          <Text style={{ fontSize: 20, color: '#1E4FA8', fontWeight: 'bold' }}>feature/ai-quota-material-upload</Text>
+          <Text style={{ fontSize: 18, color: '#1A2230', lineHeight: 1.5, marginTop: 8 }}>AI 生成额度计费 + 教师课程资料上传</Text>
+        </Box>
+        <Text style={{ fontSize: 19, color: '#1A2230', lineHeight: 1.55, marginTop: 16 }}>提交规范：feat / fix / test / docs + 模块 + 简述。</Text>
+        <Text style={{ fontSize: 19, color: '#1A2230', lineHeight: 1.55, marginTop: 8 }}>PR 描述包含背景、改动、验证结果和注意事项。</Text>
+      </Box>
+      <Box style={{ flex: 1, height: 280, border: '1px solid #D6DCE5', borderRadius: 10, padding: 20 }}>
+        <Text style={{ fontSize: 23, fontWeight: 'bold', color: '#1A2230' }}>协作数据与评审证据</Text>
+        <Text style={{ fontSize: 19, color: '#1A2230', lineHeight: 1.6, marginTop: 14 }}>已合并 PR：27 个（#17 仍 open）</Text>
+        <Text style={{ fontSize: 19, color: '#1A2230', lineHeight: 1.6, marginTop: 6 }}>Code Review：9 次（其中 3 条实质意见）</Text>
+        <Text style={{ fontSize: 17, color: '#1A2230', lineHeight: 1.5, marginTop: 6 }}>非合并提交：lyh0831-hub 27、Loveyilisi 8、Jianyanya 7、Ra1ntrail 6</Text>
+        <Box style={{ marginTop: 8, background: '#F0F5FC', borderRadius: 8, padding: 10 }}>
+          <Text style={{ fontSize: 17, color: '#1A2230', lineHeight: 1.45 }}>实质评审示例：PR #23，发现排序键非唯一导致分页不稳定，作者改为 ORDER BY id DESC 并补顺序断言（816e1a29）。</Text>
+        </Box>
+      </Box>
+    </Box>
+  </Box>
+  <Box style={{ height: 36, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTop: '1px solid #D6DCE5' }}>
+    <Text style={{ fontSize: 14, color: '#4A5568' }}>CampusOverflow · D1 答辩演示文稿</Text>
+    <Text style={{ fontSize: 15, color: '#1E4FA8' }}>10</Text>
+  </Box>
+</Slide>

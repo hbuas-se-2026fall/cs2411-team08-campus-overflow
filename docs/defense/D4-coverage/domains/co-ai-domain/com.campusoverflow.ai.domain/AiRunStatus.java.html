@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AiRunStatus.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">AI 知识库与 RAG :: domain（纯 Java）</a> &gt; <a href="index.source.html" class="el_package">com.campusoverflow.ai.domain</a> &gt; <span class="el_source">AiRunStatus.java</span></div><h1>AiRunStatus.java</h1><pre class="source lang-java linenums">package com.campusoverflow.ai.domain;
+
+/** AI 任务执行状态。STALE（证据/问题版本过期）是独立标记，不混入本枚举。 */
+<span class="fc" id="L4">public enum AiRunStatus {</span>
+<span class="fc" id="L5">    QUEUED,</span>
+<span class="fc" id="L6">    RUNNING,</span>
+<span class="fc" id="L7">    SUCCEEDED,</span>
+<span class="fc" id="L8">    INSUFFICIENT_EVIDENCE,</span>
+<span class="fc" id="L9">    FAILED,</span>
+<span class="fc" id="L10">    CANCELLED;</span>
+
+    /** 是否终态（不可再推进）。 */
+    public boolean isTerminal() {
+<span class="pc bpc" id="L14" title="2 of 8 branches missed.">        return this == SUCCEEDED || this == INSUFFICIENT_EVIDENCE || this == FAILED || this == CANCELLED;</span>
+    }
+
+    /** 是否允许同一问题版本重新发起：失败/取消属可重试，其余终态或进行中都不允许。 */
+    public boolean retryable() {
+<span class="nc bnc" id="L19" title="All 4 branches missed.">        return this == FAILED || this == CANCELLED;</span>
+    }
+
+    /** 是否允许从当前状态开始执行。 */
+    public boolean canStart() {
+<span class="fc bfc" id="L24" title="All 2 branches covered.">        return this == QUEUED;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>QuestionMergePolicy.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Q&amp;A 问答核心 :: domain（纯 Java）</a> &gt; <a href="index.source.html" class="el_package">com.campusoverflow.qa.domain.merge</a> &gt; <span class="el_source">QuestionMergePolicy.java</span></div><h1>QuestionMergePolicy.java</h1><pre class="source lang-java linenums">package com.campusoverflow.qa.domain.merge;
+
+import com.campusoverflow.qa.domain.Question;
+import com.campusoverflow.qa.domain.Tags;
+import com.campusoverflow.shared.domain.BusinessRuleException;
+import com.campusoverflow.shared.domain.ConflictException;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Objects;
+
+/**
+ * 重复问题合并规则——纯函数，只回答「能不能合、合完目标题的标签是什么」，不碰持久化。
+ *
+ * &lt;p&gt;首版边界：只允许同课程合并；源题已有采纳答案或进行中的悬赏一律拒绝，
+ * 让操作者先手工收尾，避免合并产生无法回滚的中间态；目标题已有采纳答案允许
+ * （合并只是把源题的回答追加进来，不动目标的采纳引用）。
+ *
+ * &lt;p&gt;幂等：源题已合并到&lt;b&gt;同一&lt;/b&gt;目标时返回 {@link MergePlan#alreadyMerged}，
+ * 已合并到&lt;b&gt;其他&lt;/b&gt;目标时抛 {@code QA-1039}——合并不可逆，不能改嫁。
+ */
+<span class="fc" id="L22">public class QuestionMergePolicy {</span>
+
+    public MergePlan plan(Question source, Question target, boolean sourceHasOpenBounty) {
+<span class="fc bfc" id="L25" title="All 2 branches covered.">        if (Objects.equals(source.id(), target.id())) {</span>
+<span class="fc" id="L26">            throw new BusinessRuleException(&quot;QA-1033&quot;, &quot;不能把问题合并到自身&quot;);</span>
+        }
+<span class="fc bfc" id="L28" title="All 2 branches covered.">        if (source.mergedInto() != null) {</span>
+<span class="fc bfc" id="L29" title="All 2 branches covered.">            if (source.mergedInto().equals(target.id())) {</span>
+<span class="fc" id="L30">                return MergePlan.alreadyMerged(source.id(), target.id());</span>
+            }
+<span class="fc" id="L32">            throw new ConflictException(&quot;QA-1039&quot;, &quot;该问题已合并到其他问题，合并不可逆&quot;);</span>
+        }
+<span class="fc" id="L34">        ensureUsable(source);</span>
+<span class="fc" id="L35">        ensureUsable(target);</span>
+<span class="pc bpc" id="L36" title="1 of 4 branches missed.">        if (source.courseId() == null || !source.courseId().equals(target.courseId())) {</span>
+<span class="fc" id="L37">            throw new BusinessRuleException(&quot;QA-1034&quot;, &quot;只能合并同一课程下的问题&quot;);</span>
+        }
+<span class="fc bfc" id="L39" title="All 2 branches covered.">        if (source.acceptedAnswerId() != null) {</span>
+<span class="fc" id="L40">            throw new BusinessRuleException(&quot;QA-1036&quot;, &quot;源问题已有采纳答案，请先取消采纳再合并&quot;);</span>
+        }
+<span class="fc bfc" id="L42" title="All 2 branches covered.">        if (sourceHasOpenBounty) {</span>
+<span class="fc" id="L43">            throw new BusinessRuleException(&quot;QA-1037&quot;, &quot;源问题有进行中的悬赏，请先结算或关闭后再合并&quot;);</span>
+        }
+<span class="fc" id="L45">        return MergePlan.apply(source.id(), target.id(), addedTags(target.tags(), source.tags()));</span>
+    }
+
+    /** 目标标签原样保留在前，源标签按原顺序补齐空位，超出上限的部分丢弃。 */
+    private List&lt;String&gt; addedTags(Tags target, Tags source) {
+<span class="fc" id="L50">        LinkedHashSet&lt;String&gt; merged = new LinkedHashSet&lt;&gt;(target.names());</span>
+<span class="fc" id="L51">        List&lt;String&gt; added = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L52" title="All 2 branches covered.">        for (String tag : source.names()) {</span>
+<span class="fc bfc" id="L53" title="All 2 branches covered.">            if (merged.size() &gt;= Tags.MAX) {</span>
+<span class="fc" id="L54">                break;</span>
+            }
+<span class="fc bfc" id="L56" title="All 2 branches covered.">            if (merged.add(tag)) {</span>
+<span class="fc" id="L57">                added.add(tag);</span>
+            }
+<span class="fc" id="L59">        }</span>
+<span class="fc" id="L60">        return added;</span>
+    }
+
+    private void ensureUsable(Question question) {
+<span class="pc bpc" id="L64" title="1 of 4 branches missed.">        if (question.isDeleted() || question.isModerationHidden()) {</span>
+<span class="fc" id="L65">            throw new BusinessRuleException(&quot;QA-1035&quot;, &quot;问题不存在或当前不可参与合并&quot;);</span>
+        }
+<span class="fc" id="L67">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

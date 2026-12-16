@@ -1,0 +1,46 @@
+<Slide style={{ width: '1280px', height: '720px', padding: '0px 60px', background: '#FFFFFF', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', justifyContent: 'space-between' }}>
+  <Box style={{ height: 64, background: '#0E3F8C', margin: '0px -60px', padding: '0px 60px', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 18, color: '#D6E4FA' }}>CampusOverflow · 技术难点</Text>
+    <Text style={{ fontSize: 16, color: '#D6E4FA' }}>团队编号：08</Text>
+  </Box>
+  <Box style={{ height: 590, paddingTop: 22 }}>
+    <Text style={{ fontSize: 34, fontWeight: 'bold', color: '#1E4FA8' }}>三个技术难点通过幂等、状态闭环与来源治理解决</Text>
+    <Text style={{ fontSize: 19, color: '#4A5568', marginTop: 8 }}>每个难点都记录问题、备选方案、最终取舍和可验证结果。</Text>
+    <Box style={{ flexDirection: 'row', gap: 20, marginTop: 20 }}>
+      <Box style={{ flex: 1, height: 450, background: '#F0F5FC', border: '1px solid #D6DCE5', borderRadius: 10, padding: 20 }}>
+        <Text style={{ fontSize: 24, fontWeight: 'bold', color: '#1E4FA8' }}>AI 任务悬挂</Text>
+        <Text style={{ fontSize: 18, color: '#1A2230', lineHeight: 1.45, marginTop: 14 }}>问题：组件构建异常后任务停在 RUNNING，教师审核队列无法推进。</Text>
+        <Text style={{ fontSize: 18, color: '#1A2230', lineHeight: 1.45, marginTop: 10 }}>备选：前端超时重置 / 人工修库。</Text>
+        <Text style={{ fontSize: 18, color: '#1A2230', lineHeight: 1.45, marginTop: 10 }}>方案：Python 全流程 try/except，异常统一 report_failure；Qdrant 超时 30s，索引就绪状态缓存。</Text>
+        <Box style={{ marginTop: 12, background: '#FFFFFF', borderRadius: 8, padding: 12 }}>
+          <Text style={{ fontSize: 18, fontWeight: 'bold', color: '#1E4FA8' }}>结果</Text>
+          <Text style={{ fontSize: 18, color: '#1A2230', lineHeight: 1.5, marginTop: 6 }}>失败可重试，任务不再永久悬挂；重复生成不再被历史状态拦截。</Text>
+        </Box>
+      </Box>
+      <Box style={{ flex: 1, height: 450, background: '#F0F5FC', border: '1px solid #D6DCE5', borderRadius: 10, padding: 20 }}>
+        <Text style={{ fontSize: 24, fontWeight: 'bold', color: '#1E4FA8' }}>积分扣费一致性</Text>
+        <Text style={{ fontSize: 18, color: '#1A2230', lineHeight: 1.45, marginTop: 14 }}>问题：第 4 次起每次扣 5 积分，重复请求不能重复扣款。</Text>
+        <Text style={{ fontSize: 18, color: '#1A2230', lineHeight: 1.45, marginTop: 10 }}>备选：AI 模块直接改声誉表 / 先扣费后补任务。</Text>
+        <Text style={{ fontSize: 18, color: '#1A2230', lineHeight: 1.45, marginTop: 10 }}>方案：通过 ReputationApi 扣费；commandId 幂等；余额与只追加流水同事务，任务失败整体回滚。</Text>
+        <Box style={{ marginTop: 12, background: '#FFFFFF', borderRadius: 8, padding: 12 }}>
+          <Text style={{ fontSize: 18, fontWeight: 'bold', color: '#1E4FA8' }}>结果</Text>
+          <Text style={{ fontSize: 18, color: '#1A2230', lineHeight: 1.5, marginTop: 6 }}>前 3 次免费，后续按问题跨版本计数；余额不足返回 REP-1002，不落任务。</Text>
+        </Box>
+      </Box>
+      <Box style={{ flex: 1, height: 450, background: '#F0F5FC', border: '1px solid #D6DCE5', borderRadius: 10, padding: 20 }}>
+        <Text style={{ fontSize: 24, fontWeight: 'bold', color: '#1E4FA8' }}>资料与引用失效</Text>
+        <Text style={{ fontSize: 18, color: '#1A2230', lineHeight: 1.45, marginTop: 14 }}>问题：资料更新后旧版本仍可能被引用，AI 答案来源不可信。</Text>
+        <Text style={{ fontSize: 18, color: '#1A2230', lineHeight: 1.45, marginTop: 10 }}>备选：直接覆盖原文 / 仅按标题检索。</Text>
+        <Text style={{ fontSize: 18, color: '#1A2230', lineHeight: 1.45, marginTop: 10 }}>方案：资料版本化 + SHA-256；发布后入 Qdrant；停用触发来源失效闭环并进入复核。</Text>
+        <Box style={{ marginTop: 12, background: '#FFFFFF', borderRadius: 8, padding: 12 }}>
+          <Text style={{ fontSize: 18, fontWeight: 'bold', color: '#1E4FA8' }}>结果</Text>
+          <Text style={{ fontSize: 18, color: '#1A2230', lineHeight: 1.5, marginTop: 6 }}>AI 引用可定位到资料与版本；24 篇课程资料已完成上传、解析和发布。</Text>
+        </Box>
+      </Box>
+    </Box>
+  </Box>
+  <Box style={{ height: 36, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTop: '1px solid #D6DCE5' }}>
+    <Text style={{ fontSize: 14, color: '#4A5568' }}>CampusOverflow · D1 答辩演示文稿</Text>
+    <Text style={{ fontSize: 15, color: '#1E4FA8' }}>08</Text>
+  </Box>
+</Slide>

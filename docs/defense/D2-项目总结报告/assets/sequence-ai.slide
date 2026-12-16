@@ -1,0 +1,16 @@
+<Slide style={{ width: '1280px', height: '720px', padding: '36px 50px', background: '#FFFFFF', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei' }}>
+  <Text style={{ fontSize: 30, fontWeight: 'bold', color: '#1E4FA8' }}>AI 参考生成与教师审核时序图</Text>
+  <Text style={{ fontSize: 17, color: '#4A5568', marginTop: 6 }}>Java 负责任务与账本，Python 负责检索推理；AI 与后端合并为同一技术模块群</Text>
+  <Box style={{ flexDirection: 'row', justifyContent: 'space-around', marginTop: 34 }}>
+    {['学生','Java 后端','Python AI','RAG / LLM','教师'].map((x)=><Box key={x} style={{ width: 180, alignItems: 'center' }}><Box style={{ background: '#E8EFF8', border: '1px solid #9BB9E3', borderRadius: 8, padding: '12px 18px' }}><Text style={{ fontSize: 19, fontWeight: 'bold', color: '#1E4FA8' }}>{x}</Text></Box><Box style={{ width: 2, height: 420, background: '#9BB9E3', marginTop: 10 }} /></Box>)}
+  </Box>
+  <Box style={{ position: 'absolute', left: 235, top: 190, width: 810, gap: 18 }}>
+    <Box style={{ flexDirection: 'row', alignItems: 'center' }}><Text style={{ width: 140, fontSize: 17, color: '#1A2230' }}>1. 发起生成</Text><Text style={{ flex: 1, fontSize: 24, color: '#1E4FA8', textAlign: 'right' }}>────────────────→</Text></Box>
+    <Box style={{ flexDirection: 'row', alignItems: 'center' }}><Text style={{ width: 140, fontSize: 17, color: '#1A2230' }}>2. 额度 / 扣积分</Text><Text style={{ flex: 1, fontSize: 24, color: '#1E4FA8', textAlign: 'right' }}>──────────→</Text></Box>
+    <Box style={{ flexDirection: 'row', alignItems: 'center' }}><Text style={{ width: 140, fontSize: 17, color: '#1A2230' }}>3. 创建 QUEUED</Text><Text style={{ flex: 1, fontSize: 24, color: '#1E4FA8', textAlign: 'right' }}>────────────────→</Text></Box>
+    <Box style={{ flexDirection: 'row', alignItems: 'center' }}><Text style={{ width: 140, fontSize: 17, color: '#1A2230' }}>4. 检索与生成</Text><Text style={{ flex: 1, fontSize: 24, color: '#1E4FA8', textAlign: 'right' }}>──────────→　──────→</Text></Box>
+    <Box style={{ flexDirection: 'row', alignItems: 'center' }}><Text style={{ width: 140, fontSize: 17, color: '#1A2230' }}>5. 回写草稿 / 来源</Text><Text style={{ flex: 1, fontSize: 24, color: '#1E4FA8', textAlign: 'right' }}>←───────────</Text></Box>
+    <Box style={{ flexDirection: 'row', alignItems: 'center' }}><Text style={{ width: 140, fontSize: 17, color: '#1A2230' }}>6. 审核并发布</Text><Text style={{ flex: 1, fontSize: 24, color: '#1E4FA8', textAlign: 'right' }}>────────────────→</Text></Box>
+  </Box>
+  <Box style={{ marginTop: 18, background: '#F0F5FC', borderRadius: 8, padding: 12 }}><Text style={{ fontSize: 17, color: '#1A2230', textAlign: 'center' }}>前 3 次免费，第 4 次起每次 5 积分；失败回写 FAILED，用户可重新生成。</Text></Box>
+</Slide>

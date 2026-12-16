@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DefaultSourceUsagePolicy.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">AI 知识库与 RAG :: domain（纯 Java）</a> &gt; <a href="index.source.html" class="el_package">com.campusoverflow.ai.domain</a> &gt; <span class="el_source">DefaultSourceUsagePolicy.java</span></div><h1>DefaultSourceUsagePolicy.java</h1><pre class="source lang-java linenums">package com.campusoverflow.ai.domain;
+
+import com.campusoverflow.shared.domain.BusinessRuleException;
+
+/** 默认来源许可：只有未失效且状态允许的资料版本才可用于新回答/学生读取；发布仅限 READY。 */
+<span class="fc" id="L6">public class DefaultSourceUsagePolicy implements SourceUsagePolicy {</span>
+
+    @Override
+    public void assertAllowed(Usage usage, Material material) {
+<span class="pc bpc" id="L10" title="1 of 2 branches missed.">        if (material == null) {</span>
+<span class="nc" id="L11">            throw new BusinessRuleException(&quot;AI-4016&quot;, &quot;资料不存在&quot;);</span>
+        }
+<span class="fc bfc" id="L13" title="All 2 branches covered.">        if (material.validTo() != null) {</span>
+<span class="fc" id="L14">            throw new BusinessRuleException(&quot;AI-4016&quot;, &quot;资料版本已失效&quot;);</span>
+        }
+<span class="pc bpc" id="L16" title="2 of 3 branches missed.">        switch (usage) {</span>
+            case PUBLISH -&gt; {
+<span class="nc bnc" id="L18" title="All 2 branches missed.">                if (material.status() != MaterialStatus.READY) {</span>
+<span class="nc" id="L19">                    throw new BusinessRuleException(&quot;AI-4016&quot;, &quot;仅就绪版本可发布&quot;);</span>
+                }
+            }
+            case NEW_ANSWER, READ_STUDENT -&gt; {
+<span class="fc bfc" id="L23" title="All 2 branches covered.">                if (!material.status().isUsableAsSource()) {</span>
+<span class="fc" id="L24">                    throw new BusinessRuleException(&quot;AI-4016&quot;, &quot;资料状态不允许该用途：&quot; + material.status());</span>
+                }
+            }
+        }
+<span class="fc" id="L28">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

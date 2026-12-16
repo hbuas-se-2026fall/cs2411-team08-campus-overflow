@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ReportReasonType.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">AI 知识库与 RAG :: domain（纯 Java）</a> &gt; <a href="index.source.html" class="el_package">com.campusoverflow.ai.domain</a> &gt; <span class="el_source">ReportReasonType.java</span></div><h1>ReportReasonType.java</h1><pre class="source lang-java linenums">package com.campusoverflow.ai.domain;
+
+import com.campusoverflow.shared.domain.BusinessRuleException;
+import java.util.Locale;
+
+/** 举报原因类型。不能按举报次数自动判定内容错误（计划 B10），原因仅作分类与合并键。 */
+<span class="fc" id="L7">public enum ReportReasonType {</span>
+<span class="fc" id="L8">    SPAM,</span>
+<span class="fc" id="L9">    INAPPROPRIATE,</span>
+<span class="fc" id="L10">    WRONG,</span>
+<span class="fc" id="L11">    OTHER;</span>
+
+    public static ReportReasonType parse(String raw) {
+<span class="nc bnc" id="L14" title="All 4 branches missed.">        if (raw == null || raw.isBlank()) {</span>
+<span class="nc" id="L15">            throw new BusinessRuleException(&quot;AI-4018&quot;, &quot;举报原因不能为空&quot;);</span>
+        }
+        try {
+<span class="nc" id="L18">            return valueOf(raw.trim().toUpperCase(Locale.ROOT));</span>
+<span class="nc" id="L19">        } catch (IllegalArgumentException e) {</span>
+<span class="nc" id="L20">            throw new BusinessRuleException(&quot;AI-4018&quot;, &quot;非法举报原因：&quot; + raw);</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

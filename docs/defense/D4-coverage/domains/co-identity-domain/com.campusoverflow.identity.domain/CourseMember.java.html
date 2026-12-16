@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CourseMember.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Identity 身份与认证 :: domain（纯 Java）</a> &gt; <a href="index.source.html" class="el_package">com.campusoverflow.identity.domain</a> &gt; <span class="el_source">CourseMember.java</span></div><h1>CourseMember.java</h1><pre class="source lang-java linenums">package com.campusoverflow.identity.domain;
+
+import com.campusoverflow.shared.domain.BusinessRuleException;
+import com.campusoverflow.shared.domain.ConflictException;
+import com.campusoverflow.shared.domain.ForbiddenException;
+import com.campusoverflow.shared.security.Actor;
+import java.time.Instant;
+import java.util.Objects;
+
+/** 课程成员关系：授权判定（谁能在该课程中采纳、认证、悬赏）的依据。移除为软删除。 */
+public class CourseMember {
+
+    private final long courseId;
+    private final long userId;
+    private CourseRole role;
+    private CourseMemberStatus status;
+    private Instant joinedAt;
+    private Instant removedAt;
+
+    private CourseMember(long courseId, long userId, CourseRole role, CourseMemberStatus status,
+<span class="fc" id="L21">                         Instant joinedAt, Instant removedAt) {</span>
+<span class="fc" id="L22">        this.courseId = courseId;</span>
+<span class="fc" id="L23">        this.userId = userId;</span>
+<span class="fc" id="L24">        this.role = role;</span>
+<span class="fc" id="L25">        this.status = status;</span>
+<span class="fc" id="L26">        this.joinedAt = joinedAt;</span>
+<span class="fc" id="L27">        this.removedAt = removedAt;</span>
+<span class="fc" id="L28">    }</span>
+
+    public static CourseMember student(long courseId, long userId, Instant now) {
+<span class="fc" id="L31">        return new CourseMember(courseId, userId, CourseRole.STUDENT, CourseMemberStatus.ACTIVE, now, null);</span>
+    }
+
+    public static CourseMember teacher(long courseId, long userId, Instant now) {
+<span class="fc" id="L35">        return new CourseMember(courseId, userId, CourseRole.TEACHER, CourseMemberStatus.ACTIVE, now, null);</span>
+    }
+
+    public static CourseMember reconstitute(long courseId, long userId, CourseRole role,
+                                            CourseMemberStatus status, Instant joinedAt, Instant removedAt) {
+<span class="nc" id="L40">        return new CourseMember(courseId, userId, role, status, joinedAt, removedAt);</span>
+    }
+
+    /** 调整课程内角色（如任命助教）。课程教师本人的角色不可被降级。 */
+    public void changeRole(CourseRole newRole) {
+<span class="pc bpc" id="L45" title="1 of 4 branches missed.">        if (role == CourseRole.TEACHER &amp;&amp; newRole != CourseRole.TEACHER) {</span>
+<span class="fc" id="L46">            throw new BusinessRuleException(&quot;ID-1013&quot;, &quot;不能修改课程教师的角色&quot;);</span>
+        }
+<span class="fc" id="L48">        this.role = Objects.requireNonNull(newRole);</span>
+<span class="fc" id="L49">    }</span>
+
+    /** 被课程教师/平台管理员移除（软删除）。重复移除视为状态冲突。 */
+    public void markRemoved(Instant now) {
+<span class="fc bfc" id="L53" title="All 2 branches covered.">        if (status == CourseMemberStatus.REMOVED) {</span>
+<span class="fc" id="L54">            throw new ConflictException(&quot;ID-2011&quot;, &quot;该成员已不在课程中&quot;);</span>
+        }
+<span class="fc" id="L56">        this.status = CourseMemberStatus.REMOVED;</span>
+<span class="fc" id="L57">        this.removedAt = now;</span>
+<span class="fc" id="L58">    }</span>
+
+    /** 本人退出课程。课程教师是所有者，不能退出（须先转让或归档）。 */
+    public void leaveBy(Actor actor, Instant now) {
+<span class="pc bpc" id="L62" title="1 of 4 branches missed.">        if (actor == null || !actor.is(userId)) {</span>
+<span class="fc" id="L63">            throw new ForbiddenException(&quot;ID-3002&quot;, &quot;只能退出本人加入的课程&quot;);</span>
+        }
+<span class="fc bfc" id="L65" title="All 2 branches covered.">        if (role == CourseRole.TEACHER) {</span>
+<span class="fc" id="L66">            throw new BusinessRuleException(&quot;ID-1015&quot;, &quot;课程教师不能退出自己的课程&quot;);</span>
+        }
+<span class="fc" id="L68">        markRemoved(now);</span>
+<span class="fc" id="L69">    }</span>
+
+    /** 被移除成员重新加入：复活原记录并刷新加入时间。 */
+    public void reactivate(Instant now) {
+<span class="fc bfc" id="L73" title="All 2 branches covered.">        if (status == CourseMemberStatus.ACTIVE) {</span>
+<span class="fc" id="L74">            throw new ConflictException(&quot;ID-2005&quot;, &quot;你已加入该课程&quot;);</span>
+        }
+<span class="fc" id="L76">        this.status = CourseMemberStatus.ACTIVE;</span>
+<span class="fc" id="L77">        this.removedAt = null;</span>
+<span class="fc" id="L78">        this.joinedAt = now;</span>
+<span class="fc" id="L79">    }</span>
+
+    public boolean isActive() {
+<span class="pc bpc" id="L82" title="1 of 2 branches missed.">        return status == CourseMemberStatus.ACTIVE;</span>
+    }
+
+<span class="nc" id="L85">    public long courseId() { return courseId; }</span>
+<span class="nc" id="L86">    public long userId() { return userId; }</span>
+<span class="fc" id="L87">    public CourseRole role() { return role; }</span>
+<span class="fc" id="L88">    public CourseMemberStatus status() { return status; }</span>
+<span class="fc" id="L89">    public Instant joinedAt() { return joinedAt; }</span>
+<span class="fc" id="L90">    public Instant removedAt() { return removedAt; }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

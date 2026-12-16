@@ -1,0 +1,44 @@
+<Slide style={{ width: '1280px', height: '720px', padding: '0px 60px', background: '#FFFFFF', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', justifyContent: 'space-between' }}>
+  <Box style={{ height: 64, background: '#0E3F8C', margin: '0px -60px', padding: '0px 60px', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 18, color: '#D6E4FA' }}>CampusOverflow · 敏捷过程回顾</Text>
+    <Text style={{ fontSize: 16, color: '#D6E4FA' }}>团队编号：08</Text>
+  </Box>
+  <Box style={{ height: 590, paddingTop: 22 }}>
+    <Text style={{ fontSize: 34, fontWeight: 'bold', color: '#1E4FA8' }}>四个 Sprint 完成从基础平台到 AI 问答闭环</Text>
+    <Text style={{ fontSize: 19, color: '#4A5568', marginTop: 8 }}>2026-11-04 至 2026-12-15 · 四个 Sprint 共 124 故事点全部完成，燃尽总览见 D3 证据包。</Text>
+    <Box style={{ flexDirection: 'row', gap: 16, marginTop: 30 }}>
+      <Box style={{ flex: 1, height: 250, background: '#F0F5FC', border: '1px solid #D6DCE5', borderRadius: 10, padding: 18 }}>
+        <Text style={{ fontSize: 18, color: '#1E4FA8', fontWeight: 'bold' }}>Sprint 1 · 11.04–11.25</Text>
+        <Text style={{ fontSize: 24, color: '#1A2230', fontWeight: 'bold', marginTop: 10 }}>平台与身份基础</Text>
+        <Text style={{ fontSize: 19, color: '#1A2230', lineHeight: 1.55, marginTop: 14 }}>运行骨架、账号认证、个人资料、课程生命周期与成员权限。</Text>
+        <Text style={{ fontSize: 17, color: '#4A5568', marginTop: 18 }}>故事点：43 / 43</Text>
+      </Box>
+      <Box style={{ flex: 1, height: 250, background: '#F0F5FC', border: '1px solid #D6DCE5', borderRadius: 10, padding: 18 }}>
+        <Text style={{ fontSize: 18, color: '#1E4FA8', fontWeight: 'bold' }}>Sprint 2 · 11.26–12.03</Text>
+        <Text style={{ fontSize: 24, color: '#1A2230', fontWeight: 'bold', marginTop: 10 }}>问答与声誉闭环</Text>
+        <Text style={{ fontSize: 19, color: '#1A2230', lineHeight: 1.55, marginTop: 14 }}>问题、回答、投票、采纳、积分账本、悬赏、搜索、通知与排行榜。</Text>
+        <Text style={{ fontSize: 17, color: '#4A5568', marginTop: 18 }}>故事点：29 / 29</Text>
+      </Box>
+      <Box style={{ flex: 1, height: 250, background: '#F0F5FC', border: '1px solid #D6DCE5', borderRadius: 10, padding: 18 }}>
+        <Text style={{ fontSize: 18, color: '#1E4FA8', fontWeight: 'bold' }}>Sprint 3 · 12.03–12.09</Text>
+        <Text style={{ fontSize: 24, color: '#1A2230', fontWeight: 'bold', marginTop: 10 }}>RAG 与 AI 参考</Text>
+        <Text style={{ fontSize: 19, color: '#1A2230', lineHeight: 1.55, marginTop: 14 }}>资料解析、向量检索、AI 生成、引用来源、教师审核与草稿发布。</Text>
+        <Text style={{ fontSize: 17, color: '#4A5568', marginTop: 18 }}>故事点：39 / 39</Text>
+      </Box>
+      <Box style={{ flex: 1, height: 250, background: '#F0F5FC', border: '1px solid #D6DCE5', borderRadius: 10, padding: 18 }}>
+        <Text style={{ fontSize: 18, color: '#1E4FA8', fontWeight: 'bold' }}>Sprint 4 · 12.09–12.15</Text>
+        <Text style={{ fontSize: 24, color: '#1A2230', fontWeight: 'bold', marginTop: 10 }}>治理与质量收口</Text>
+        <Text style={{ fontSize: 19, color: '#1A2230', lineHeight: 1.55, marginTop: 14 }}>举报、审计、周报、困惑点、重复问题、合并、任务悬挂治理与计费。</Text>
+        <Text style={{ fontSize: 17, color: '#4A5568', marginTop: 18 }}>故事点：13 / 13</Text>
+      </Box>
+    </Box>
+    <Box style={{ height: 128, marginTop: 26, background: '#E8EFF8', borderRadius: 10, padding: 18, flexDirection: 'row', alignItems: 'center', gap: 26 }}>
+      <Text style={{ fontSize: 24, fontWeight: 'bold', color: '#1E4FA8', width: 250 }}>过程证据与燃尽</Text>
+      <Text style={{ fontSize: 20, color: '#1A2230', lineHeight: 1.5, flex: 1 }}>D3 已归档四个 Sprint 的计划、评审与回顾要点，并附 4 张 Sprint 燃尽图与总览图（依据交付记录整理）。</Text>
+    </Box>
+  </Box>
+  <Box style={{ height: 36, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTop: '1px solid #D6DCE5' }}>
+    <Text style={{ fontSize: 14, color: '#8B97A8' }}>CampusOverflow · D1 答辩演示文稿</Text>
+    <Text style={{ fontSize: 15, color: '#1E4FA8' }}>04</Text>
+  </Box>
+</Slide>

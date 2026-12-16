@@ -1,0 +1,43 @@
+<Slide style={{ width: '1280px', height: '720px', padding: '0px 60px', background: '#FFFFFF', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', justifyContent: 'space-between' }}>
+  <Box style={{ height: 64, background: '#0E3F8C', margin: '0px -60px', padding: '0px 60px', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 18, color: '#D6E4FA' }}>CampusOverflow · 需求分析</Text>
+    <Text style={{ fontSize: 16, color: '#D6E4FA' }}>团队编号：08</Text>
+  </Box>
+  <Box style={{ height: 590, paddingTop: 22 }}>
+    <Text style={{ fontSize: 34, fontWeight: 'bold', color: '#1E4FA8' }}>核心用户故事覆盖“提问—回答—采纳—沉淀”</Text>
+    <Text style={{ fontSize: 19, color: '#4A5568', marginTop: 8 }}>用户故事地图围绕课程展开，AI 参考与资料上传作为知识沉淀的增强链路。</Text>
+    <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 30 }}>
+      <Box style={{ width: 190, height: 92, background: '#E8EFF8', borderRadius: 10, padding: 16 }}><Text style={{ fontSize: 22, fontWeight: 'bold', color: '#1E4FA8', textAlign: 'center' }}>发布问题</Text><Text style={{ fontSize: 17, color: '#4A5568', textAlign: 'center', marginTop: 6 }}>课程 + 标签</Text></Box>
+      <Text style={{ fontSize: 30, color: '#1E4FA8' }}>→</Text>
+      <Box style={{ width: 190, height: 92, background: '#E8EFF8', borderRadius: 10, padding: 16 }}><Text style={{ fontSize: 22, fontWeight: 'bold', color: '#1E4FA8', textAlign: 'center' }}>回答与评论</Text><Text style={{ fontSize: 17, color: '#4A5568', textAlign: 'center', marginTop: 6 }}>补充方案</Text></Box>
+      <Text style={{ fontSize: 30, color: '#1E4FA8' }}>→</Text>
+      <Box style={{ width: 190, height: 92, background: '#E8EFF8', borderRadius: 10, padding: 16 }}><Text style={{ fontSize: 22, fontWeight: 'bold', color: '#1E4FA8', textAlign: 'center' }}>投票与采纳</Text><Text style={{ fontSize: 17, color: '#4A5568', textAlign: 'center', marginTop: 6 }}>识别有效答案</Text></Box>
+      <Text style={{ fontSize: 30, color: '#1E4FA8' }}>→</Text>
+      <Box style={{ width: 190, height: 92, background: '#E8EFF8', borderRadius: 10, padding: 16 }}><Text style={{ fontSize: 22, fontWeight: 'bold', color: '#1E4FA8', textAlign: 'center' }}>声誉与通知</Text><Text style={{ fontSize: 17, color: '#4A5568', textAlign: 'center', marginTop: 6 }}>激励与反馈</Text></Box>
+      <Text style={{ fontSize: 30, color: '#1E4FA8' }}>→</Text>
+      <Box style={{ width: 190, height: 92, background: '#E8EFF8', borderRadius: 10, padding: 16 }}><Text style={{ fontSize: 22, fontWeight: 'bold', color: '#1E4FA8', textAlign: 'center' }}>搜索与 AI 参考</Text><Text style={{ fontSize: 17, color: '#4A5568', textAlign: 'center', marginTop: 6 }}>知识复用</Text></Box>
+    </Box>
+    <Box style={{ flexDirection: 'row', gap: 24, marginTop: 30 }}>
+      <Box style={{ flex: 1, height: 326, border: '1px solid #D6DCE5', borderRadius: 10, padding: 22 }}>
+        <Text style={{ fontSize: 24, fontWeight: 'bold', color: '#1A2230' }}>用户故事 US-02：采纳答案</Text>
+        <Text style={{ fontSize: 20, color: '#1A2230', lineHeight: 1.6, marginTop: 14 }}>作为提问者，我想采纳一个答案，以便告诉后来者哪个方案有效。</Text>
+        <Box style={{ marginTop: 16, background: '#F0F5FC', borderRadius: 8, padding: 14 }}>
+          <Text style={{ fontSize: 18, color: '#1A2230', lineHeight: 1.55 }}><span style={{ fontWeight: 'bold', color: '#1E4FA8' }}>Given</span> 我是提问者且问题尚未采纳；</Text>
+          <Text style={{ fontSize: 18, color: '#1A2230', lineHeight: 1.55 }}><span style={{ fontWeight: 'bold', color: '#1E4FA8' }}>When</span> 我点击“采纳”；</Text>
+          <Text style={{ fontSize: 18, color: '#1A2230', lineHeight: 1.55 }}><span style={{ fontWeight: 'bold', color: '#1E4FA8' }}>Then</span> 答案置顶并标记已采纳，回答者声望增加，双方收到通知。</Text>
+        </Box>
+      </Box>
+      <Box style={{ flex: 1, height: 326, border: '1px solid #D6DCE5', borderRadius: 10, padding: 22 }}>
+        <Text style={{ fontSize: 24, fontWeight: 'bold', color: '#1A2230' }}>可度量的非功能需求</Text>
+        <Text style={{ fontSize: 20, color: '#1A2230', lineHeight: 1.6, marginTop: 14 }}>安全：越权请求返回 403，业务数据不变。</Text>
+        <Text style={{ fontSize: 20, color: '#1A2230', lineHeight: 1.6, marginTop: 8 }}>一致性：积分余额与只追加账本同事务更新。</Text>
+        <Text style={{ fontSize: 20, color: '#1A2230', lineHeight: 1.6, marginTop: 8 }}>可追溯：AI 参考必须携带资料版本与引用来源。</Text>
+        <Text style={{ fontSize: 20, color: '#1A2230', lineHeight: 1.6, marginTop: 8 }}>性能目标：常规负载 P95 与压测数据答辩前补充。</Text>
+      </Box>
+    </Box>
+  </Box>
+  <Box style={{ height: 36, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTop: '1px solid #D6DCE5' }}>
+    <Text style={{ fontSize: 14, color: '#8B97A8' }}>CampusOverflow · D1 答辩演示文稿</Text>
+    <Text style={{ fontSize: 15, color: '#1E4FA8' }}>05</Text>
+  </Box>
+</Slide>

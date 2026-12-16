@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PointsRecovery.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Reputation 声誉与激励 :: domain（纯 Java）</a> &gt; <a href="index.source.html" class="el_package">com.campusoverflow.reputation.domain</a> &gt; <span class="el_source">PointsRecovery.java</span></div><h1>PointsRecovery.java</h1><pre class="source lang-java linenums">package com.campusoverflow.reputation.domain;
+
+import com.campusoverflow.shared.domain.ConflictException;
+import java.time.Instant;
+
+/**
+ * 撤销认证后「已花费积分」的待追回记录。只记录缺口、限制支出，绝不自动从用户账户强扣（D8）。
+ * 余额回升时自动置 RESOLVED；管理员也可复核后标记 RECOVERED / WAIVED。
+ */
+public class PointsRecovery {
+
+<span class="fc" id="L12">    public enum Decision { RECOVERED, WAIVED }</span>
+
+    private Long id;
+    private final long userId;
+    private int amount;
+    private PointsRecoveryStatus status;
+    private final String sourceEventId;
+    private final Instant createdAt;
+    private Instant resolvedAt;
+    private Long resolvedBy;
+    private String note;
+
+    private PointsRecovery(Long id, long userId, int amount, PointsRecoveryStatus status, String sourceEventId,
+<span class="fc" id="L25">                           Instant createdAt, Instant resolvedAt, Long resolvedBy, String note) {</span>
+<span class="fc" id="L26">        this.id = id;</span>
+<span class="fc" id="L27">        this.userId = userId;</span>
+<span class="fc" id="L28">        this.amount = amount;</span>
+<span class="fc" id="L29">        this.status = status;</span>
+<span class="fc" id="L30">        this.sourceEventId = sourceEventId;</span>
+<span class="fc" id="L31">        this.createdAt = createdAt;</span>
+<span class="fc" id="L32">        this.resolvedAt = resolvedAt;</span>
+<span class="fc" id="L33">        this.resolvedBy = resolvedBy;</span>
+<span class="fc" id="L34">        this.note = note;</span>
+<span class="fc" id="L35">    }</span>
+
+    public static PointsRecovery open(long userId, int amount, String sourceEventId, Instant now) {
+<span class="fc" id="L38">        return new PointsRecovery(null, userId, amount, PointsRecoveryStatus.PENDING, sourceEventId, now,</span>
+                null, null, null);
+    }
+
+    public static PointsRecovery reconstitute(Long id, long userId, int amount, PointsRecoveryStatus status,
+                                              String sourceEventId, Instant createdAt, Instant resolvedAt,
+                                              Long resolvedBy, String note) {
+<span class="fc" id="L45">        return new PointsRecovery(id, userId, amount, status, sourceEventId, createdAt, resolvedAt, resolvedBy, note);</span>
+    }
+
+    /** 同一用户同时只保留一条 PENDING；缺口扩大时取较大值（幂等）。 */
+    public void raiseTo(int newAmount) {
+<span class="fc" id="L50">        ensurePending();</span>
+<span class="fc bfc" id="L51" title="All 2 branches covered.">        if (newAmount &gt; amount) {</span>
+<span class="fc" id="L52">            amount = newAmount;</span>
+        }
+<span class="fc" id="L54">    }</span>
+
+    /** 余额回升到非负时自动冲销。 */
+    public void resolveAutomatically(Instant now) {
+<span class="fc" id="L58">        ensurePending();</span>
+<span class="fc" id="L59">        status = PointsRecoveryStatus.RESOLVED;</span>
+<span class="fc" id="L60">        resolvedAt = now;</span>
+<span class="fc" id="L61">        note = &quot;余额回升，自动冲销&quot;;</span>
+<span class="fc" id="L62">    }</span>
+
+    public void settle(Decision decision, long operatorId, String reason, Instant now) {
+<span class="fc" id="L65">        ensurePending();</span>
+<span class="fc bfc" id="L66" title="All 2 branches covered.">        status = decision == Decision.WAIVED ? PointsRecoveryStatus.WAIVED : PointsRecoveryStatus.RESOLVED;</span>
+<span class="fc" id="L67">        resolvedAt = now;</span>
+<span class="fc" id="L68">        resolvedBy = operatorId;</span>
+<span class="fc" id="L69">        note = reason;</span>
+<span class="fc" id="L70">    }</span>
+
+    private void ensurePending() {
+<span class="fc bfc" id="L73" title="All 2 branches covered.">        if (status != PointsRecoveryStatus.PENDING) {</span>
+<span class="fc" id="L74">            throw new ConflictException(&quot;REP-5007&quot;, &quot;待追回记录已处理，不能重复操作&quot;);</span>
+        }
+<span class="fc" id="L76">    }</span>
+
+    public void assignId(long value) {
+<span class="fc bfc" id="L79" title="All 2 branches covered.">        if (id != null) {</span>
+<span class="fc" id="L80">            throw new IllegalStateException(&quot;ID 已分配&quot;);</span>
+        }
+<span class="fc" id="L82">        id = value;</span>
+<span class="fc" id="L83">    }</span>
+
+<span class="fc" id="L85">    public Long id() { return id; }</span>
+<span class="fc" id="L86">    public long userId() { return userId; }</span>
+<span class="fc" id="L87">    public int amount() { return amount; }</span>
+<span class="fc" id="L88">    public PointsRecoveryStatus status() { return status; }</span>
+<span class="fc" id="L89">    public String sourceEventId() { return sourceEventId; }</span>
+<span class="fc" id="L90">    public Instant createdAt() { return createdAt; }</span>
+<span class="fc" id="L91">    public Instant resolvedAt() { return resolvedAt; }</span>
+<span class="fc" id="L92">    public Long resolvedBy() { return resolvedBy; }</span>
+<span class="fc" id="L93">    public String note() { return note; }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

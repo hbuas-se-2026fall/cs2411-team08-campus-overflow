@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GapReason.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Discovery 内容发现 :: domain（纯 Java）</a> &gt; <a href="index.source.html" class="el_package">com.campusoverflow.discovery.domain.gap</a> &gt; <span class="el_source">GapReason.java</span></div><h1>GapReason.java</h1><pre class="source lang-java linenums">package com.campusoverflow.discovery.domain.gap;
+
+/** 困惑点的判定依据，供前端说明「为什么这条被列为困惑点」。 */
+<span class="fc" id="L4">public enum GapReason {</span>
+    /** 尚无任何回答。 */
+<span class="fc" id="L6">    NO_ANSWER,</span>
+    /** 无回答且超过 {@code KnowledgeGapPolicy#NO_ANSWER_STALE_DAYS} 天无人处理。 */
+<span class="fc" id="L8">    NO_ANSWER_STALE,</span>
+    /** 已有回答但尚未采纳，说明仍未达成结论。 */
+<span class="fc" id="L10">    UNSOLVED,</span>
+    /** 未采纳且超过 {@code KnowledgeGapPolicy#UNSOLVED_STALE_DAYS} 天无新动静。 */
+<span class="fc" id="L12">    UNSOLVED_STALE,</span>
+    /** 得分为负，说明被投票否定，可能表述不清或存在误导。 */
+<span class="fc" id="L14">    NEGATIVE_SCORE,</span>
+    /** 同一标签下未解决条目聚集，属共性难点。 */
+<span class="fc" id="L16">    TAG_CLUSTER</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

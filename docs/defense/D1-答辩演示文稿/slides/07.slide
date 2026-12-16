@@ -1,0 +1,49 @@
+<Slide style={{ width: '1280px', height: '720px', padding: '0px 60px', background: '#FFFFFF', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', justifyContent: 'space-between' }}>
+  <Box style={{ height: 64, background: '#0E3F8C', margin: '0px -60px', padding: '0px 60px', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 18, color: '#D6E4FA' }}>CampusOverflow · 关键设计</Text>
+    <Text style={{ fontSize: 16, color: '#D6E4FA' }}>团队编号：08</Text>
+  </Box>
+  <Box style={{ height: 590, paddingTop: 22 }}>
+    <Text style={{ fontSize: 34, fontWeight: 'bold', color: '#1E4FA8' }}>账本与状态机保证采纳、积分和 AI 任务一致</Text>
+    <Text style={{ fontSize: 19, color: '#4A5568', marginTop: 8 }}>核心模型围绕课程聚合；关键流程以状态迁移和幂等命令保证可恢复、可追溯。</Text>
+    <Box style={{ flexDirection: 'row', gap: 24, marginTop: 24 }}>
+      <Box style={{ flex: 1, height: 430, border: '1px solid #D6DCE5', borderRadius: 10, padding: 20 }}>
+        <Text style={{ fontSize: 23, fontWeight: 'bold', color: '#1A2230' }}>领域模型与核心约束</Text>
+        <Box style={{ marginTop: 16, background: '#F0F5FC', borderRadius: 8, padding: 14 }}>
+          <Text style={{ fontSize: 20, color: '#1A2230', lineHeight: 1.55 }}>Course → CourseMember → User</Text>
+          <Text style={{ fontSize: 20, color: '#1A2230', lineHeight: 1.55 }}>Question → Answer → Vote / AcceptanceReview</Text>
+          <Text style={{ fontSize: 20, color: '#1A2230', lineHeight: 1.55 }}>ReputationAccount → ReputationLedger（只追加）</Text>
+          <Text style={{ fontSize: 20, color: '#1A2230', lineHeight: 1.55 }}>Material → AiRun → AnswerDraft → ReviewTask</Text>
+        </Box>
+        <Text style={{ fontSize: 19, color: '#1A2230', lineHeight: 1.55, marginTop: 16 }}>约束 1：同一用户对同一问题只能有效投票一次。</Text>
+        <Text style={{ fontSize: 19, color: '#1A2230', lineHeight: 1.55, marginTop: 8 }}>约束 2：采纳与积分变更必须同事务，重复命令不重复入账。</Text>
+        <Text style={{ fontSize: 19, color: '#1A2230', lineHeight: 1.55, marginTop: 8 }}>约束 3：AI 草稿发布前必须由教师审核，并保留来源版本。</Text>
+      </Box>
+      <Box style={{ flex: 1, height: 430, border: '1px solid #D6DCE5', borderRadius: 10, padding: 20 }}>
+        <Text style={{ fontSize: 23, fontWeight: 'bold', color: '#1A2230' }}>AI 参考生成时序</Text>
+        <Box style={{ marginTop: 16, gap: 6 }}>
+          <Box style={{ height: 54, background: '#E8EFF8', borderRadius: 8, padding: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Text style={{ fontSize: 19, fontWeight: 'bold', color: '#1E4FA8' }}>1. 学生发起</Text><Text style={{ fontSize: 17, color: '#4A5568' }}>校验额度 / 积分</Text>
+          </Box>
+          <Box style={{ height: 54, background: '#E8EFF8', borderRadius: 8, padding: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Text style={{ fontSize: 19, fontWeight: 'bold', color: '#1E4FA8' }}>2. Java 落任务</Text><Text style={{ fontSize: 17, color: '#4A5568' }}>QUEUED</Text>
+          </Box>
+          <Box style={{ height: 54, background: '#E8EFF8', borderRadius: 8, padding: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Text style={{ fontSize: 19, fontWeight: 'bold', color: '#1E4FA8' }}>3. Python 检索</Text><Text style={{ fontSize: 17, color: '#4A5568' }}>RAG + 工具调用</Text>
+          </Box>
+          <Box style={{ height: 54, background: '#E8EFF8', borderRadius: 8, padding: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Text style={{ fontSize: 19, fontWeight: 'bold', color: '#1E4FA8' }}>4. 教师审核</Text><Text style={{ fontSize: 17, color: '#4A5568' }}>发布为回答</Text>
+          </Box>
+        </Box>
+        <Box style={{ marginTop: 12, background: '#F0F5FC', borderRadius: 8, padding: 12 }}>
+          <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#1E4FA8' }}>失败可恢复</Text>
+          <Text style={{ fontSize: 18, color: '#1A2230', lineHeight: 1.45, marginTop: 6 }}>RUNNING 超时、推理异常或工具失败均回写 FAILED；用户可重试，审核队列不会永久悬挂。</Text>
+        </Box>
+      </Box>
+    </Box>
+  </Box>
+  <Box style={{ height: 36, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTop: '1px solid #D6DCE5' }}>
+    <Text style={{ fontSize: 14, color: '#4A5568' }}>CampusOverflow · D1 答辩演示文稿</Text>
+    <Text style={{ fontSize: 15, color: '#1E4FA8' }}>07</Text>
+  </Box>
+</Slide>

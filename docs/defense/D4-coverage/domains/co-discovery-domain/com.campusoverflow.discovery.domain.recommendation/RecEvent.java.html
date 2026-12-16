@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RecEvent.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Discovery 内容发现 :: domain（纯 Java）</a> &gt; <a href="index.source.html" class="el_package">com.campusoverflow.discovery.domain.recommendation</a> &gt; <span class="el_source">RecEvent.java</span></div><h1>RecEvent.java</h1><pre class="source lang-java linenums">package com.campusoverflow.discovery.domain.recommendation;
+
+import java.time.Instant;
+import java.util.Objects;
+
+/**
+ * 相似问题推荐反馈事件（B07）：曝光（EXPOSED）与点击（CLICKED）明细。
+ * 无唯一约束——曝光天然重复，供 B09 语义推荐效果评估（CTR）使用。
+ */
+public record RecEvent(Long id, long questionId, long sourceQuestionId, Kind kind, Long actorId, Instant createdAt) {
+
+<span class="fc" id="L12">    public enum Kind { EXPOSED, CLICKED }</span>
+
+<span class="fc" id="L14">    public RecEvent {</span>
+<span class="fc" id="L15">        Objects.requireNonNull(kind);</span>
+<span class="fc" id="L16">        Objects.requireNonNull(createdAt);</span>
+<span class="fc" id="L17">    }</span>
+
+    public static RecEvent exposed(long questionId, long sourceQuestionId, Long actorId, Instant now) {
+<span class="fc" id="L20">        return new RecEvent(null, questionId, sourceQuestionId, Kind.EXPOSED, actorId, now);</span>
+    }
+
+    public static RecEvent clicked(long questionId, long sourceQuestionId, Long actorId, Instant now) {
+<span class="fc" id="L24">        return new RecEvent(null, questionId, sourceQuestionId, Kind.CLICKED, actorId, now);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

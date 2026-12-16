@@ -1,0 +1,38 @@
+<Slide style={{ width: '1280px', height: '720px', padding: '0px 60px', background: '#FFFFFF', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', justifyContent: 'space-between' }}>
+  <Box style={{ height: 64, background: '#0E3F8C', margin: '0px -60px', padding: '0px 60px', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 18, color: '#D6E4FA' }}>CampusOverflow · 团队与分工</Text>
+    <Text style={{ fontSize: 16, color: '#D6E4FA' }}>团队编号：08</Text>
+  </Box>
+  <Box style={{ height: 590, paddingTop: 22 }}>
+    <Text style={{ fontSize: 34, fontWeight: 'bold', color: '#1E4FA8' }}>团队按产品、后端、前端与 AI 链路分工</Text>
+    <Text style={{ fontSize: 19, color: '#4A5568', marginTop: 8 }}>四人按产品、后端、前端与 AI 链路分工，代表性 PR 与评审记录可在仓库逐条追溯。</Text>
+    <Box style={{ marginTop: 26, height: 310 }}>
+      <Table
+        style={{ width: '100%', height: '100%' }}
+        defaultTextStyle={{ fontSize: 19, textAlign: 'center', color: '#1A2230' }}
+        defaultCellStyle={{ border: { left: { width: 1, color: '#D6DCE5' }, right: { width: 1, color: '#D6DCE5' }, top: { width: 1, color: '#D6DCE5' }, bottom: { width: 1, color: '#D6DCE5' } } }}
+        cells={[
+          [{ text: '成员 / 学号', textStyle: { bold: true, color: '#FFFFFF' }, cellStyle: { background: { color: '#1E4FA8' } } }, { text: 'Scrum 角色', textStyle: { bold: true, color: '#FFFFFF' }, cellStyle: { background: { color: '#1E4FA8' } } }, { text: '负责模块', textStyle: { bold: true, color: '#FFFFFF' }, cellStyle: { background: { color: '#1E4FA8' } } }, { text: '代表性 PR', textStyle: { bold: true, color: '#FFFFFF' }, cellStyle: { background: { color: '#1E4FA8' } } }],
+          ['秦子涵 / 2024117133', '产品负责人 / 开发', '需求、身份与课程', '#1、#2'],
+          ['曾德崴 / 2024117125', 'Scrum Master / CI', '质量门禁与合并收口', '#3、#16、#18'],
+          ['陆子皓 / 2024117170', '前端开发', 'React 页面与交互', '#7、#9、#19'],
+          ['罗宇昊 / 2024117131', 'AI / 后端', 'B01–B14 与 RAG、计费', '#5、#10、#23']
+        ]}
+      />
+    </Box>
+    <Box style={{ flexDirection: 'row', gap: 20, marginTop: 26 }}>
+      <Box style={{ flex: 1, height: 128, background: '#F0F5FC', borderRadius: 10, padding: 18 }}>
+        <Text style={{ fontSize: 23, fontWeight: 'bold', color: '#1E4FA8' }}>协作约定</Text>
+        <Text style={{ fontSize: 19, color: '#1A2230', lineHeight: 1.55, marginTop: 10 }}>GitHub Flow：main + 短生命周期功能分支；约定式提交；PR 关联 Issue。</Text>
+      </Box>
+      <Box style={{ flex: 1, height: 128, background: '#F0F5FC', borderRadius: 10, padding: 18 }}>
+        <Text style={{ fontSize: 23, fontWeight: 'bold', color: '#1E4FA8' }}>质量共同负责</Text>
+        <Text style={{ fontSize: 19, color: '#1A2230', lineHeight: 1.55, marginTop: 10 }}>所有成员提交代码与测试；关键模块至少 3 名成员分段讲解。</Text>
+      </Box>
+    </Box>
+  </Box>
+  <Box style={{ height: 36, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTop: '1px solid #D6DCE5' }}>
+    <Text style={{ fontSize: 14, color: '#8B97A8' }}>CampusOverflow · D1 答辩演示文稿</Text>
+    <Text style={{ fontSize: 15, color: '#1E4FA8' }}>03</Text>
+  </Box>
+</Slide>

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RelatedQuestionPolicy.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Discovery 内容发现 :: domain（纯 Java）</a> &gt; <a href="index.source.html" class="el_package">com.campusoverflow.discovery.domain.search</a> &gt; <span class="el_source">RelatedQuestionPolicy.java</span></div><h1>RelatedQuestionPolicy.java</h1><pre class="source lang-java linenums">package com.campusoverflow.discovery.domain.search;
+
+import java.util.Comparator;
+import java.util.List;
+
+/**
+ * 相关问题推荐（规则引擎，非 AI）：按标签集合的 Jaccard 相似度排序，
+ * J(A,B) = |A∩B| / |A∪B|；相似度相同则得分高、已采纳者优先。
+ */
+public final class RelatedQuestionPolicy {
+
+    private RelatedQuestionPolicy() {
+    }
+
+    public static double jaccard(int shared, int sizeA, int sizeB) {
+<span class="fc" id="L16">        int union = sizeA + sizeB - shared;</span>
+<span class="pc bpc" id="L17" title="1 of 2 branches missed.">        return union &lt;= 0 ? 0.0 : (double) shared / union;</span>
+    }
+
+    public static List&lt;SearchIndex.RelatedCandidate&gt; rank(List&lt;SearchIndex.RelatedCandidate&gt; candidates, int ownTagCount,
+                                                          int limit) {
+<span class="fc" id="L22">        return candidates.stream()</span>
+<span class="fc" id="L23">                .sorted(Comparator</span>
+<span class="fc" id="L24">                        .comparingDouble((SearchIndex.RelatedCandidate c) -&gt; jaccard(c.sharedTags(), ownTagCount,</span>
+<span class="fc" id="L25">                                c.tagCount())).reversed()</span>
+<span class="fc" id="L26">                        .thenComparing(Comparator.comparingInt(SearchIndex.RelatedCandidate::score).reversed())</span>
+<span class="fc" id="L27">                        .thenComparing(SearchIndex.RelatedCandidate::accepted, Comparator.reverseOrder()))</span>
+<span class="fc" id="L28">                .limit(limit)</span>
+<span class="fc" id="L29">                .toList();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>
