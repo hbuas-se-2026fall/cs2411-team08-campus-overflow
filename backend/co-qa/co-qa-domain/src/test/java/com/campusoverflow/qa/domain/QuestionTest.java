@@ -84,6 +84,27 @@ class QuestionTest {
         }
 
         @Test
+        void nobodyCanAcceptOwnAnswer() {
+            Question q = persistedQuestion();
+            Answer own = persistedAnswer(q, ASKER.userId(), 50);
+            assertThatThrownBy(() -> q.accept(own, ASKER, false))
+                    .isInstanceOfSatisfying(BusinessRuleException.class, e -> {
+                        assertThat(e.code()).isEqualTo("QA-1042");
+                        assertThat(e).hasMessageContaining("自己写的回答");
+                    });
+            assertThat(q.acceptedAnswerId()).isNull();
+
+            Question managed = persistedQuestion();
+            Answer teacherOwn = persistedAnswer(managed, TEACHER.userId(), 51);
+            assertThatThrownBy(() -> managed.accept(teacherOwn, TEACHER, true))
+                    .isInstanceOfSatisfying(BusinessRuleException.class, e -> {
+                        assertThat(e.code()).isEqualTo("QA-1042");
+                        assertThat(e).hasMessageContaining("自己写的回答");
+                    });
+            assertThat(managed.acceptedAnswerId()).isNull();
+        }
+
+        @Test
         void otherStudentsCannotAccept() {
             Question q = persistedQuestion();
             Answer a = persistedAnswer(q, 3, 50);

@@ -11,7 +11,7 @@ import java.util.Objects;
  * 问题聚合根——问答核心不变量的守护者。
  * <ul>
  *   <li>最多只有一个被采纳的答案，且采纳后不可更改（撤销须走显式复核/撤销用例）；</li>
- *   <li>只有提问者或课程管理者（教师/助教/管理员）可以采纳；</li>
+ *   <li>只有提问者或课程管理者（教师/助教/管理员）可以采纳，且任何人不能采纳自己写的回答；</li>
  *   <li>已删除或已关闭的问题不能再被回答、编辑或采纳；</li>
  *   <li>提问者只能删除尚无回答的问题，课程管理者可删除任意问题；</li>
  *   <li>status 与软删除双轨：查询以 deletedAt 为准，status 表达解答进度与治理状态。</li>
@@ -139,6 +139,9 @@ public class Question {
         ensureOpen();
         ensureCanManage(actor, actorManagesCourse);
         Objects.requireNonNull(answer, "answer 不能为空");
+        if (answer.authorId() == actor.userId()) {
+            throw new BusinessRuleException("QA-1042", "不能采纳自己写的回答");
+        }
         if (answer.questionId() != this.id) {
             throw new BusinessRuleException("QA-1007", "回答不属于该问题，不能采纳");
         }
